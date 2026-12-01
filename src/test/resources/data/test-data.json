@@ -1,0 +1,36 @@
+{
+  "trainers": [
+    {
+      "userId": 1,
+      "firstName": "John",
+      "lastName": "Smith",
+      "username": "Test.Trainer",
+      "password": "aB3dE5gH7j",
+      "active": true,
+      "specialization": { "trainingTypeName": "Cardio" }
+    }
+  ],
+  "trainees": [
+    {
+      "userId": 2,
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "username": "Jane.Doe",
+      "password": "k9LmN2pQ4r",
+      "active": true,
+      "dateOfBirth": "1995-04-12",
+      "address": "Calle Ejemplo 123"
+    }
+  ],
+  "trainings": [
+    {
+      "id": 1,
+      "traineeId": 2,
+      "trainerId": 1,
+      "trainingName": "Morning Cardio",
+      "trainingType": { "trainingTypeName": "Cardio" },
+      "trainingDate": "2026-12-01",
+      "trainingDuration": "PT1H"
+    }
+  ]
+}
