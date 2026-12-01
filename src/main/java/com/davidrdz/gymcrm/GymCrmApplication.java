@@ -1,5 +1,6 @@
 package com.davidrdz.gymcrm;
 
+import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.model.Trainee;
 import org.slf4j.Logger;
@@ -10,7 +11,7 @@ public class GymCrmApplication {
     private static final Logger log = LoggerFactory.getLogger(GymCrmApplication.class);
 
     public static void main(String[] args) {
-        try (var context = new AnnotationConfigApplicationContext(GymCrmApplication.class)) {
+        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {
             log.info("GymCrmApplication started with {} beans", context.getBeanDefinitionCount());
 
             GymCrmFacade facade = context.getBean(GymCrmFacade.class);
