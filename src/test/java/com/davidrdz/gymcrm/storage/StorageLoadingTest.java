@@ -4,7 +4,6 @@ import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.model.Trainee;
 import com.davidrdz.gymcrm.model.Trainer;
 import com.davidrdz.gymcrm.model.Training;
-import com.davidrdz.gymcrm.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -17,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringJUnitConfig(AppConfig.class)
 @TestPropertySource(properties = "storage.init.file=classpath:data/test-data.json")
-public class StorageLoadingTest {
+class StorageLoadingTest {
     @Autowired
     @Qualifier("trainerStorage")
     private Map<Long, Trainer> trainers;

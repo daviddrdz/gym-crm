@@ -13,7 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 @SpringJUnitConfig(AppConfig.class)
-public class StorageConfigTest {
+class StorageConfigTest {
     @Autowired
     @Qualifier("trainerStorage")
     private Map<Long, Trainer> trainerStorage;

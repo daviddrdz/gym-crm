@@ -7,7 +7,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringJUnitConfig(AppConfig.class)
-public class AppConfigTest {
+class AppConfigTest {
     @Value("${app.name}")
     private String appName;
 
