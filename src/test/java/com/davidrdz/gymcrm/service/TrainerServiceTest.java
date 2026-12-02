@@ -57,7 +57,9 @@ public class TrainerServiceTest {
     @Test
     void shouldRejectCreateWhenIdExists() {
         trainer.setUserId(1L);
-        assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+                service.create(trainer));
+        assertEquals("A new trainer must not have an ID", exception.getMessage());
         verifyNoInteractions(trainerDao, usernameGenerator, passwordGenerator);
     }
 

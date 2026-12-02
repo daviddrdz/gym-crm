@@ -88,13 +88,17 @@ class TrainingServiceTest {
 
     @Test
     void shouldRejectZeroDuration() {
-        assertThrows(IllegalArgumentException.class, () -> createTraining(Duration.ZERO));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+                createTraining(Duration.ZERO));
+        assertEquals("Duration must be positive", exception.getMessage());
         verifyNoInteractions(trainingDao);
     }
 
     @Test
     void shouldRejectNegativeDuration() {
-        assertThrows(IllegalArgumentException.class, () -> createTraining(Duration.ofHours(-1)));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+                createTraining(Duration.ofHours(-1)));
+        assertEquals("Duration must be positive", exception.getMessage());
         verifyNoInteractions(trainingDao);
     }
 

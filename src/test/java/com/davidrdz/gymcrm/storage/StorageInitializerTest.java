@@ -7,8 +7,7 @@ import org.springframework.core.io.ClassPathResource;
 
 import java.util.HashMap;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class StorageInitializerTest {
     private final StorageInitializer initializer = new StorageInitializer();
@@ -17,9 +16,10 @@ class StorageInitializerTest {
     void shouldFailWhenFileDoesNotExist() {
         initializer.setDataFile(new ClassPathResource("data/missing.json"));
 
-        assertThrows(IllegalStateException.class, () ->
-                initializer.postProcessAfterInitialization(
-                        new HashMap<Long, Trainer>(), "trainerStorage"));
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () ->
+                initializer.postProcessAfterInitialization(new HashMap<Long, Trainer>(), "trainerStorage"));
+
+        assertInstanceOf(java.io.FileNotFoundException.class, exception.getCause());
     }
 
     @Test
@@ -28,8 +28,11 @@ class StorageInitializerTest {
                 {"trainers": [{"userId": 1}, {"userId": 1}]}
                 """;
         initializer.setDataFile(new ByteArrayResource(json.getBytes()));
-        assertThrows(IllegalStateException.class, () ->
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () ->
                 initializer.postProcessAfterInitialization(new HashMap<Long, Trainer>(), "trainerStorage"));
+
+        assertEquals("ID 1 already exists in trainerStorage", exception.getMessage());
     }
 
     @Test
