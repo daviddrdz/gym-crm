@@ -5,7 +5,6 @@ import org.hibernate.SessionFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.hibernate.HibernateTransactionManager;
 import org.springframework.orm.jpa.hibernate.LocalSessionFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,7 +32,7 @@ public class PersistenceConfig {
                                                   @Value("${hibernate.hbm2ddl.auto}") String hbm2ddlAuto) {
         LocalSessionFactoryBean factory = new LocalSessionFactoryBean();
         factory.setDataSource(dataSource);
-        factory.setPackagesToScan("com.davidrdz.gymcrm.model");
+        factory.setPackagesToScan("com.davidrdz.gymcrm.entity");
 
         Properties props = new Properties();
         props.setProperty("hibernate.hbm2ddl.auto", hbm2ddlAuto);
