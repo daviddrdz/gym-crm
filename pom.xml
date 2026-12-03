@@ -19,6 +19,10 @@
         <mockito.version>5.24.0</mockito.version>
         <surefire.version>3.6.1</surefire.version>
         <jackson.version>3.2.4</jackson.version>
+        <hibernate.version>7.4.17.Final</hibernate.version>
+        <postgresql.version>42.7.15</postgresql.version>
+        <hikaricp.version>7.1.0</hikaricp.version>
+        <h2.version>2.5.252</h2.version>
     </properties>
 
     <dependencyManagement>
@@ -54,6 +58,33 @@
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <version>${hibernate.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-orm</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>${hikaricp.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
