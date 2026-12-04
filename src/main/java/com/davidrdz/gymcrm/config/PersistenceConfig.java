@@ -36,7 +36,6 @@ public class PersistenceConfig {
 
         Properties props = new Properties();
         props.setProperty("hibernate.hbm2ddl.auto", hbm2ddlAuto);
-        props.setProperty("hibernate.show_sql", "true");
         props.setProperty("hibernate.format_sql", "true");
         factory.setHibernateProperties(props);
         return factory;
