@@ -98,12 +98,17 @@ class GymCrmFacadeIntegrationTest {
         String free = facade.createTrainer(newTrainer("Louis", "Litt", "Yoga"))
                 .getUser().getUsername();
 
+        Trainer inactiveTrainer = facade.createTrainer(newTrainer("Jessica", "Pearson", "Zumba"));
+        String inactive = inactiveTrainer.getUser().getUsername();
+        facade.changeTrainerStatus(inactive, inactiveTrainer.getUser().getPassword(), false);
+
         facade.updateTraineeTrainers(traineeUsername, traineePassword, List.of(assigned));
 
         List<String> unassigned = facade.findUnassignedTrainers(traineeUsername, traineePassword)
                 .stream().map(t -> t.getUser().getUsername()).toList();
         assertTrue(unassigned.contains(free));
         assertFalse(unassigned.contains(assigned));
+        assertFalse(unassigned.contains(inactive));
     }
 
     private Trainer newTrainer(String firstName, String lastName, String typeName) {

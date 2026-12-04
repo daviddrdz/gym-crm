@@ -110,7 +110,7 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
         authenticationService.authenticateTrainee(traineeUsername, traineePassword);
-        return trainerRepository.findNotAssignedToTrainee(traineeUsername);
+        return trainerRepository.findActiveNotAssignedToTrainee(traineeUsername);
     }
 
     @Transactional

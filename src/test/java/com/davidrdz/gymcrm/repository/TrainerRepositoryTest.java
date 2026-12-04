@@ -69,7 +69,7 @@ public class TrainerRepositoryTest {
         jane.getTrainers().add(john);
         flushAndClear();
 
-        List<Trainer> result = repository.findNotAssignedToTrainee("Jane.Doe");
+        List<Trainer> result = repository.findActiveNotAssignedToTrainee("Jane.Doe");
 
         assertEquals(List.of("Anna.Lee", "Bob.Stone"), usernames(result));
     }
@@ -82,7 +82,7 @@ public class TrainerRepositoryTest {
         flushAndClear();
 
         assertEquals(List.of("Anna.Lee", "John.Smith"),
-                usernames(repository.findNotAssignedToTrainee("Jane.Doe")));
+                usernames(repository.findActiveNotAssignedToTrainee("Jane.Doe")));
     }
 
     @Test
@@ -92,7 +92,7 @@ public class TrainerRepositoryTest {
         jane.getTrainers().add(saveTrainer("Anna", "Lee"));
         flushAndClear();
 
-        assertTrue(repository.findNotAssignedToTrainee("Jane.Doe").isEmpty());
+        assertTrue(repository.findActiveNotAssignedToTrainee("Jane.Doe").isEmpty());
     }
 
     @Test
@@ -107,7 +107,7 @@ public class TrainerRepositoryTest {
         flushAndClear();
 
         assertEquals(List.of("Anna.Lee"),
-                usernames(repository.findNotAssignedToTrainee("Jane.Doe")));
+                usernames(repository.findActiveNotAssignedToTrainee("Jane.Doe")));
     }
 
     @Test
@@ -121,6 +121,17 @@ public class TrainerRepositoryTest {
                 List.of("John.Smith", "Anna.Lee", "Ghost.Trainer"));
 
         assertEquals(Set.of("John.Smith", "Anna.Lee"), Set.copyOf(usernames(result)));
+    }
+
+    @Test
+    void shouldExcludeInactiveTrainers() {
+        saveTrainee("Jane", "Doe");
+        saveTrainer("John", "Smith");
+        Trainer anna = saveTrainer("Anna", "Lee");
+        anna.getUser().setActive(false);
+        flushAndClear();
+        assertEquals(List.of("John.Smith"),
+                usernames(repository.findActiveNotAssignedToTrainee("Jane.Doe")));
     }
 
     @Test
@@ -163,10 +174,6 @@ public class TrainerRepositoryTest {
         user.setPassword("secret12345");
         user.setActive(true);
         return user;
-    }
-
-    private TrainingType findType(String typeName) {
-        return trainingTypeRepository.findByName(typeName).orElseThrow();
     }
 
     private List<String> usernames(List<Trainer> trainers) {

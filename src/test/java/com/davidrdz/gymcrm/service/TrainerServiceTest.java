@@ -207,7 +207,7 @@ class TrainerServiceTest {
     void shouldReturnTrainersNotAssignedToTrainee() {
         Trainer anna = newTrainer("Anna", "Lee", "Yoga");
         when(authenticationService.authenticateTrainee("Jane.Doe", PASSWORD)).thenReturn(new Trainee());
-        when(trainerRepository.findNotAssignedToTrainee("Jane.Doe")).thenReturn(List.of(anna));
+        when(trainerRepository.findActiveNotAssignedToTrainee("Jane.Doe")).thenReturn(List.of(anna));
 
         assertEquals(List.of(anna), service.findUnassignedTrainers("Jane.Doe", PASSWORD));
     }

@@ -41,15 +41,16 @@ public class TrainerRepository {
                 .uniqueResultOptional();
     }
 
-    public List<Trainer> findNotAssignedToTrainee(String traineeUsername) {
+    public List<Trainer> findActiveNotAssignedToTrainee(String traineeUsername) {
         return session()
                 .createQuery("""
-                    select tr from Trainer tr
-                    where tr.id not in (
-                        select t.id from Trainee x join x.trainers t
-                        where x.user.username = :username)
-                    order by tr.user.username
-                    """, Trainer.class)
+                select tr from Trainer tr
+                where tr.user.active = true
+                  and tr.id not in (
+                      select t.id from Trainee x join x.trainers t
+                      where x.user.username = :username)
+                order by tr.user.username
+                """, Trainer.class)
                 .setParameter("username", traineeUsername)
                 .getResultList();
     }
