@@ -68,7 +68,7 @@ class TraineeServiceTest {
 
     @Test
     void shouldRejectMissingUserOnCreate() {
-        assertThrows(NullPointerException.class, () -> service.create(new Trainee()));
+        assertThrows(IllegalArgumentException.class, () -> service.create(new Trainee()));
         verifyNoInteractions(traineeRepository);
     }
 

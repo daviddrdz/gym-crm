@@ -76,7 +76,7 @@ class TrainerServiceTest {
         Trainer trainer = newTrainer("John", "Smith", "Fitness");
         trainer.setSpecialization(null);
 
-        assertThrows(NullPointerException.class, () -> service.create(trainer));
+        assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
         verifyNoInteractions(trainerRepository);
     }
 

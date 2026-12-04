@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 
 @Service
 public class TrainerService {
@@ -126,11 +125,11 @@ public class TrainerService {
     }
 
     private void validateProfile(Trainer trainer) {
-        Objects.requireNonNull(trainer, "Trainer is required");
-        Objects.requireNonNull(trainer.getUser(), "User data is required");
+        Validations.requireNonNull(trainer, "Trainer");
+        Validations.requireNonNull(trainer.getUser().getFirstName(), "User data");
+        Validations.requireNonNull(trainer.getSpecialization(), "Specialization");
         Validations.requireText(trainer.getUser().getFirstName(), "First name");
         Validations.requireText(trainer.getUser().getLastName(), "Last name");
-        Objects.requireNonNull(trainer.getSpecialization(), "Specialization is required");
         Validations.requireText(trainer.getSpecialization().getTrainingTypeName(), "Specialization");
     }
 

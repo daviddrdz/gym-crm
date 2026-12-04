@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 
 @Service
 public class TrainingService {
@@ -55,8 +54,8 @@ public class TrainingService {
         Validations.requireText(trainerUsername, "Trainer username");
         Validations.requireText(trainingName, "Training name");
         Validations.requireText(trainingTypeName, "Training type");
-        Objects.requireNonNull(trainingDate, "Training date is required");
-        Objects.requireNonNull(durationMinutes, "Training duration is required");
+        Validations.requireNonNull(trainingDate, "Training date");
+        Validations.requireNonNull(durationMinutes, "Training duration");
         if (durationMinutes <= 0) {
             throw new IllegalArgumentException("Training duration must be positive");
         }

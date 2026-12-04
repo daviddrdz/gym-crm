@@ -16,7 +16,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -123,7 +122,7 @@ public class TraineeService {
     public void updateTrainers(String username, String password,
                                Collection<String> trainerUsernames) {
         Trainee trainee = authenticationService.authenticateTrainee(username, password);
-        Objects.requireNonNull(trainerUsernames, "Trainer usernames are required");
+        Validations.requireNonNull(trainerUsernames, "Trainer usernames");
 
         Set<String> requested = new HashSet<>(trainerUsernames);
         List<Trainer> found = trainerRepository.findByUsernames(requested);
@@ -143,8 +142,8 @@ public class TraineeService {
     }
 
     private void validateProfile(Trainee trainee) {
-        Objects.requireNonNull(trainee, "Trainee is required");
-        Objects.requireNonNull(trainee.getUser(), "User data is required");
+        Validations.requireNonNull(trainee, "Trainee");
+        Validations.requireNonNull(trainee.getUser(), "User data");
         Validations.requireText(trainee.getUser().getFirstName(), "First name");
         Validations.requireText(trainee.getUser().getLastName(), "Last name");
     }
