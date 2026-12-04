@@ -5,12 +5,16 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthenticationService {
+    private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
+
     private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
 
@@ -30,7 +34,7 @@ public class AuthenticationService {
         Validations.requireText(password, "Password");
         return traineeRepository.findByUsername(username)
                 .filter(t -> t.getUser().getPassword().equals(password))
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
+                .orElseThrow(() -> invalidCredentials("trainee", username));
     }
 
     @Transactional(readOnly = true)
@@ -39,6 +43,11 @@ public class AuthenticationService {
         Validations.requireText(password, "Password");
         return trainerRepository.findByUsername(username)
                 .filter(t -> t.getUser().getPassword().equals(password))
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
+                .orElseThrow(() -> invalidCredentials("trainer", username));
+    }
+
+    private InvalidCredentialsException invalidCredentials(String role, String username) {
+        log.warn("Failed authentication attempt for {} {}", role, username);
+        return new InvalidCredentialsException("Invalid username or password");
     }
 }
