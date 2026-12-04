@@ -14,10 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringJUnitConfig(AppConfig.class)
-@TestPropertySource(properties = {
-        "storage.init.file=classpath:data/test-data.json",
-        "db.url=jdbc:h2:mem:facade"
-})
+@TestPropertySource(properties = "db.url=jdbc:h2:mem:facade")
 @DirtiesContext
 class GymCrmFacadeIntegrationTest {
     @Autowired
