@@ -5,6 +5,8 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -37,5 +39,28 @@ public class TrainerRepository {
                 .createQuery("from Trainer t where t.user.username = :username", Trainer.class)
                 .setParameter("username", username)
                 .uniqueResultOptional();
+    }
+
+    public List<Trainer> findNotAssignedToTrainee(String traineeUsername) {
+        return session()
+                .createQuery("""
+                    select tr from Trainer tr
+                    where tr.id not in (
+                        select t.id from Trainee x join x.trainers t
+                        where x.user.username = :username)
+                    order by tr.user.username
+                    """, Trainer.class)
+                .setParameter("username", traineeUsername)
+                .getResultList();
+    }
+
+    public List<Trainer> findByUsernames(Collection<String> usernames) {
+        if (usernames.isEmpty()) {
+            return List.of();
+        }
+        return session()
+                .createQuery("from Trainer t where t.user.username in (:usernames)", Trainer.class)
+                .setParameterList("usernames", usernames)
+                .getResultList();
     }
 }

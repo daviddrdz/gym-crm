@@ -2,15 +2,18 @@ package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.entity.Trainee;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringJUnitConfig(AppConfig.class)
 @Transactional
@@ -18,6 +21,7 @@ public class TrainerRepositoryTest {
     @Autowired private SessionFactory sessionFactory;
     @Autowired private TrainerRepository repository;
     @Autowired private TrainingTypeRepository trainingTypeRepository;
+    @Autowired private TraineeRepository traineeRepository;
 
     @Test
     void shouldFindTrainerByUsername() {
@@ -54,6 +58,57 @@ public class TrainerRepositoryTest {
         assertFalse(updated.getUser().isActive());
     }
 
+    @Test
+    void shouldReturnOnlyTrainersNotAssignedToTrainee() {
+        Trainee jane = saveTrainee("Jane", "Doe");
+        Trainer john = saveTrainer("John", "Smith");
+        saveTrainer("Anna", "Lee");
+        saveTrainer("Bob", "Stone");
+
+        jane.getTrainers().add(john);
+        flushAndClear();
+
+        List<Trainer> result = repository.findNotAssignedToTrainee("Jane.Doe");
+
+        assertEquals(List.of("Anna.Lee", "Bob.Stone"), usernames(result));
+    }
+
+    @Test
+    void shouldReturnAllTrainersWhenTraineeHasNoAssignments() {
+        saveTrainee("Jane", "Doe");
+        saveTrainer("John", "Smith");
+        saveTrainer("Anna", "Lee");
+        flushAndClear();
+
+        assertEquals(List.of("Anna.Lee", "John.Smith"),
+                usernames(repository.findNotAssignedToTrainee("Jane.Doe")));
+    }
+
+    @Test
+    void shouldReturnEmptyWhenAllTrainersAreAssigned() {
+        Trainee jane = saveTrainee("Jane", "Doe");
+        jane.getTrainers().add(saveTrainer("John", "Smith"));
+        jane.getTrainers().add(saveTrainer("Anna", "Lee"));
+        flushAndClear();
+
+        assertTrue(repository.findNotAssignedToTrainee("Jane.Doe").isEmpty());
+    }
+
+    @Test
+    void shouldNotBeAffectedByAssignmentsOfOtherTrainees() {
+        Trainee jane = saveTrainee("Jane", "Doe");
+        Trainee mike = saveTrainee("Mike", "Ross");
+        Trainer john = saveTrainer("John", "Smith");
+        Trainer anna = saveTrainer("Anna", "Lee");
+
+        jane.getTrainers().add(john);
+        mike.getTrainers().add(anna);
+        flushAndClear();
+
+        assertEquals(List.of("Anna.Lee"),
+                usernames(repository.findNotAssignedToTrainee("Jane.Doe")));
+    }
+
     private Trainer newTrainer() {
         User user = new User();
         user.setFirstName("John");
@@ -66,6 +121,37 @@ public class TrainerRepositoryTest {
         trainer.setUser(user);
         trainer.setSpecialization(trainingTypeRepository.findByName("Fitness").orElseThrow());
         return trainer;
+    }
+
+    private Trainee saveTrainee(String firstName, String lastName) {
+        Trainee trainee = new Trainee();
+        trainee.setUser(newUser(firstName, lastName));
+        return traineeRepository.save(trainee);
+    }
+
+    private Trainer saveTrainer(String firstName, String lastName) {
+        Trainer trainer = new Trainer();
+        trainer.setUser(newUser(firstName, lastName));
+        trainer.setSpecialization(trainingTypeRepository.findByName("Fitness").orElseThrow());
+        return repository.save(trainer);
+    }
+
+    private User newUser(String firstName, String lastName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setUsername(firstName + "." + lastName);
+        user.setPassword("secret12345");
+        user.setActive(true);
+        return user;
+    }
+
+    private TrainingType findType(String typeName) {
+        return trainingTypeRepository.findByName(typeName).orElseThrow();
+    }
+
+    private List<String> usernames(List<Trainer> trainers) {
+        return trainers.stream().map(t -> t.getUser().getUsername()).toList();
     }
 
     private void flushAndClear() {
