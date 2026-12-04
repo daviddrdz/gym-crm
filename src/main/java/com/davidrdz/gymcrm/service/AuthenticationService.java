@@ -2,9 +2,11 @@ package com.davidrdz.gymcrm.service;
 
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
+import com.davidrdz.gymcrm.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ public class AuthenticationService {
 
     private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
+    private UserRepository userRepository;
 
     @Autowired
     public void setTraineeRepository(TraineeRepository traineeRepository) {
@@ -26,6 +29,11 @@ public class AuthenticationService {
     @Autowired
     public void setTrainerRepository(TrainerRepository trainerRepository) {
         this.trainerRepository = trainerRepository;
+    }
+
+    @Autowired
+    public void setUserRepository(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -44,6 +52,15 @@ public class AuthenticationService {
         return trainerRepository.findByUsername(username)
                 .filter(t -> t.getUser().getPassword().equals(password))
                 .orElseThrow(() -> invalidCredentials("trainer", username));
+    }
+
+    @Transactional(readOnly = true)
+    public User authenticate(String username, String password) {
+        Validations.requireText(username, "Username");
+        Validations.requireText(password, "Password");
+        return userRepository.findByUsername(username)
+                .filter(user -> user.getPassword().equals(password))
+                .orElseThrow(() -> invalidCredentials("user", username));
     }
 
     private InvalidCredentialsException invalidCredentials(String role, String username) {

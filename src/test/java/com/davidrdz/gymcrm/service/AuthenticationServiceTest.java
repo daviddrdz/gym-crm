@@ -6,6 +6,7 @@ import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
+import com.davidrdz.gymcrm.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
+    @Mock private UserRepository userRepository;
     @Mock private TraineeRepository traineeRepository;
     @Mock private TrainerRepository trainerRepository;
 
@@ -32,8 +34,51 @@ class AuthenticationServiceTest {
     @BeforeEach
     void setUp() {
         service = new AuthenticationService();
+        service.setUserRepository(userRepository);
         service.setTraineeRepository(traineeRepository);
         service.setTrainerRepository(trainerRepository);
+    }
+
+    // --- any user ---
+
+    @Test
+    void shouldAuthenticateUserWithCorrectCredentials() {
+        User user = newUser("Jane.Doe", "secret12345");
+        when(userRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(user));
+        assertSame(user, service.authenticate("Jane.Doe", "secret12345"));
+    }
+
+    @Test
+    void shouldRejectUserWithWrongPassword() {
+        when(userRepository.findByUsername("Jane.Doe"))
+                .thenReturn(Optional.of(newUser("Jane.Doe", "secret12345")));
+        assertThrows(InvalidCredentialsException.class,
+                () -> service.authenticate("Jane.Doe", "wrong"));
+    }
+
+    @Test
+    void shouldRejectUnknownUser() {
+        when(userRepository.findByUsername("Nobody.Test")).thenReturn(Optional.empty());
+        assertThrows(InvalidCredentialsException.class,
+                () -> service.authenticate("Nobody.Test", "secret12345"));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldRejectBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.authenticate(username, "secret12345"));
+        verifyNoInteractions(userRepository);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldRejectBlankPassword(String password) {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.authenticate("Jane.Doe", password));
+        verifyNoInteractions(userRepository);
     }
 
     // ---------- trainee ----------

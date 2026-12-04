@@ -1,8 +1,11 @@
 package com.davidrdz.gymcrm.repository;
 
+import com.davidrdz.gymcrm.entity.User;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 public class UserRepository {
@@ -22,5 +25,12 @@ public class UserRepository {
                 .setParameter("username", username)
                 .getSingleResult();
         return count > 0;
+    }
+
+    public Optional<User> findByUsername(String username) {
+        return session()
+                .createQuery("from User u where u.username = :username", User.class)
+                .setParameter("username", username)
+                .uniqueResultOptional();
     }
 }

@@ -32,4 +32,26 @@ public class UserRepositoryTest {
     void shouldReturnFalseWhenUsernameDoesNotExist() {
         assertFalse(repository.existsByUsername("Nobody.Test"));
     }
+
+    @Test
+    void shouldFindUserByUsername() {
+        User user = new User();
+        user.setFirstName("Jane");
+        user.setLastName("Doe");
+        user.setUsername("Jane.Doe");
+        user.setPassword("secret12345");
+        user.setActive(true);
+        sessionFactory.getCurrentSession().persist(user);
+        sessionFactory.getCurrentSession().flush();
+        sessionFactory.getCurrentSession().clear();
+
+        User found = repository.findByUsername("Jane.Doe").orElseThrow();
+
+        assertEquals("Jane", found.getFirstName());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenUserDoesNotExist() {
+        assertTrue(repository.findByUsername("Nobody.Test").isEmpty());
+    }
 }
