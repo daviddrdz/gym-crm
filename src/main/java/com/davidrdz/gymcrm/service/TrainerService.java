@@ -24,6 +24,7 @@ public class TrainerService {
     private AuthenticationService authenticationService;
     private UsernameGenerator usernameGenerator;
     private PasswordGenerator passwordGenerator;
+    private UserStatusService userStatusService;
 
     @Autowired
     public void setTrainerRepository(TrainerRepository trainerRepository) {
@@ -48,6 +49,11 @@ public class TrainerService {
     @Autowired
     public void setPasswordGenerator(PasswordGenerator passwordGenerator) {
         this.passwordGenerator = passwordGenerator;
+    }
+
+    @Autowired
+    public void setUserStatusService(UserStatusService userStatusService) {
+        this.userStatusService = userStatusService;
     }
 
     @Transactional
@@ -91,31 +97,26 @@ public class TrainerService {
     public Trainer update(String username, String password, Trainer changes) {
         Trainer trainer = authenticationService.authenticateTrainer(username, password);
         validateProfile(changes);
-        TrainingType specialization = resolveSpecialization(changes.getSpecialization());
 
         User user = trainer.getUser();
         user.setFirstName(changes.getUser().getFirstName());
         user.setLastName(changes.getUser().getLastName());
-        trainer.setSpecialization(specialization);
+        user.setActive(changes.getUser().isActive());
 
         log.info("Trainer profile updated for {}", username);
         return trainer;
-    }
-
-    @Transactional
-    public boolean toggleActive(String username, String password) {
-        Trainer trainer = authenticationService.authenticateTrainer(username, password);
-        User user = trainer.getUser();
-        user.setActive(!user.isActive());
-
-        log.info("Trainer {} is now {}", username, user.isActive() ? "active" : "inactive");
-        return user.isActive();
     }
 
     @Transactional(readOnly = true)
     public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
         authenticationService.authenticateTrainee(traineeUsername, traineePassword);
         return trainerRepository.findNotAssignedToTrainee(traineeUsername);
+    }
+
+    @Transactional
+    public void changeStatus(String username, String password, boolean active) {
+        Trainer trainer = authenticationService.authenticateTrainer(username, password);
+        userStatusService.changeStatus(trainer.getUser(), active);
     }
 
     private TrainingType resolveSpecialization(TrainingType specialization) {
@@ -126,15 +127,15 @@ public class TrainerService {
 
     private void validateProfile(Trainer trainer) {
         Validations.requireNonNull(trainer, "Trainer");
-        Validations.requireNonNull(trainer.getUser().getFirstName(), "User data");
-        Validations.requireNonNull(trainer.getSpecialization(), "Specialization");
+        Validations.requireNonNull(trainer.getUser(), "User data");
         Validations.requireText(trainer.getUser().getFirstName(), "First name");
         Validations.requireText(trainer.getUser().getLastName(), "Last name");
-        Validations.requireText(trainer.getSpecialization().getTrainingTypeName(), "Specialization");
     }
 
     private void validateNew(Trainer trainer) {
         validateProfile(trainer);
+        Validations.requireNonNull(trainer.getSpecialization(), "Specialization");
+        Validations.requireText(trainer.getSpecialization().getTrainingTypeName(), "Specialization");
         if (trainer.getId() != null) {
             throw new IllegalArgumentException("A new trainer must not have an ID");
         }

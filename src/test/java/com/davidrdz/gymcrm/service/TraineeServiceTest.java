@@ -3,9 +3,11 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
+import org.checkerframework.checker.units.qual.A;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +32,7 @@ class TraineeServiceTest {
     @Mock private AuthenticationService authenticationService;
     @Mock private UsernameGenerator usernameGenerator;
     @Mock private PasswordGenerator passwordGenerator;
+    @Mock private UserStatusService userStatusService;
 
     private TraineeService service;
 
@@ -41,6 +44,7 @@ class TraineeServiceTest {
         service.setAuthenticationService(authenticationService);
         service.setUsernameGenerator(usernameGenerator);
         service.setPasswordGenerator(passwordGenerator);
+        service.setUserStatusService(userStatusService);
     }
 
     // --- create ---
@@ -149,6 +153,7 @@ class TraineeServiceTest {
         Trainee changes = newTrainee("Janet", "Smith");
         changes.setAddress("Main St 1");
         changes.setDateOfBirth(LocalDate.of(1995, 5, 20));
+        changes.getUser().setActive(false);
 
         Trainee updated = service.update(USERNAME, PASSWORD, changes);
 
@@ -158,6 +163,7 @@ class TraineeServiceTest {
         assertEquals(LocalDate.of(1995, 5, 20), updated.getDateOfBirth());
         assertEquals(USERNAME, updated.getUser().getUsername());
         assertEquals(PASSWORD, updated.getUser().getPassword());
+        assertFalse(updated.getUser().isActive());
     }
 
     @Test
@@ -170,15 +176,36 @@ class TraineeServiceTest {
         assertEquals("Jane", trainee.getUser().getFirstName());
     }
 
-    // --- toggleActive ---
-
     @Test
-    void shouldToggleActiveBothWays() {
+    void shouldKeepStatusWhenUpdateSendsSameValueTwice() {
         Trainee trainee = existingTrainee();
         when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        Trainee changes = newTrainee("Jane", "Doe");
+        changes.getUser().setActive(true);
 
-        assertFalse(service.toggleActive(USERNAME, PASSWORD));
-        assertTrue(service.toggleActive(USERNAME, PASSWORD));
+        service.update(USERNAME, PASSWORD, changes);
+        Trainee updated = service.update(USERNAME, PASSWORD, changes);
+
+        assertTrue(updated.getUser().isActive());
+    }
+
+    // --- changeStatus ---
+
+    @Test
+    void shouldDelegateStatusChangeToUserStatusService() {
+        Trainee trainee = existingTrainee();
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        service.changeStatus(USERNAME, PASSWORD, false);
+        verify(userStatusService).changeStatus(trainee.getUser(), false);
+    }
+
+    @Test
+    void shouldNotChangeStatusWhenAuthenticationFails() {
+        when(authenticationService.authenticateTrainee(USERNAME, "wrong"))
+                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
+        assertThrows(InvalidCredentialsException.class,
+                () -> service.changeStatus(USERNAME, "wrong", false));
+        verifyNoInteractions(userStatusService);
     }
 
     // --- delete ---

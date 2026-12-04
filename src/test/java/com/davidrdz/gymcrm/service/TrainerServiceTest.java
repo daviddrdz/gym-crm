@@ -30,6 +30,7 @@ class TrainerServiceTest {
     @Mock private AuthenticationService authenticationService;
     @Mock private UsernameGenerator usernameGenerator;
     @Mock private PasswordGenerator passwordGenerator;
+    @Mock private UserStatusService userStatusService;
 
     private TrainerService service;
 
@@ -41,6 +42,7 @@ class TrainerServiceTest {
         service.setAuthenticationService(authenticationService);
         service.setUsernameGenerator(usernameGenerator);
         service.setPasswordGenerator(passwordGenerator);
+        service.setUserStatusService(userStatusService);
     }
 
     // --- create ---
@@ -93,6 +95,12 @@ class TrainerServiceTest {
         trainer.setId(1L);
 
         assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
+        verifyNoInteractions(trainerRepository);
+    }
+
+    @Test
+    void shouldRejectMissingUserOnCreate() {
+        assertThrows(IllegalArgumentException.class, () -> service.create(new Trainer()));
         verifyNoInteractions(trainerRepository);
     }
 
@@ -149,41 +157,48 @@ class TrainerServiceTest {
     // --- update ---
 
     @Test
-    void shouldUpdateProfileAndSpecialization() {
+    void shouldUpdateProfileButKeepSpecialization() {
         Trainer trainer = existingTrainer();
-        TrainingType yoga = type("Yoga");
+        TrainingType original = trainer.getSpecialization();
         when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
-        when(trainingTypeRepository.findByName("Yoga")).thenReturn(Optional.of(yoga));
+        Trainer changes = newTrainer("Johnny", "Smithson", "Yoga");
+        changes.getUser().setActive(false);
 
-        Trainer updated = service.update(USERNAME, PASSWORD, newTrainer("Johnny", "Smithson", "Yoga"));
+        Trainer updated = service.update(USERNAME, PASSWORD, changes);
 
         assertEquals("Johnny", updated.getUser().getFirstName());
         assertEquals("Smithson", updated.getUser().getLastName());
-        assertSame(yoga, updated.getSpecialization());
-        assertEquals(USERNAME, updated.getUser().getUsername());
+        assertFalse(updated.getUser().isActive());
+        assertSame(original, updated.getSpecialization());
+        verifyNoInteractions(trainingTypeRepository);
     }
 
     @Test
-    void shouldNotUpdateWhenSpecializationIsUnknown() {
+    void shouldRejectMissingUserOnUpdate() {
         Trainer trainer = existingTrainer();
         when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
-        when(trainingTypeRepository.findByName("Boxing")).thenReturn(Optional.empty());
-
-        assertThrows(NoSuchElementException.class,
-                () -> service.update(USERNAME, PASSWORD, newTrainer("Johnny", "Smith", "Boxing")));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.update(USERNAME, PASSWORD, new Trainer()));
         assertEquals("John", trainer.getUser().getFirstName());
-        assertEquals("Fitness", trainer.getSpecialization().getTrainingTypeName());
     }
 
-    // --- toggleActive ---
+    // --- changeStatus ---
 
     @Test
-    void shouldToggleActiveBothWays() {
+    void shouldDelegateStatusChangeToUserStatusService() {
         Trainer trainer = existingTrainer();
         when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+        service.changeStatus(USERNAME, PASSWORD, false);
+        verify(userStatusService).changeStatus(trainer.getUser(), false);
+    }
 
-        assertFalse(service.toggleActive(USERNAME, PASSWORD));
-        assertTrue(service.toggleActive(USERNAME, PASSWORD));
+    @Test
+    void shouldNotChangeStatusWhenAuthenticationFails() {
+        when(authenticationService.authenticateTrainer(USERNAME, "wrong"))
+                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
+        assertThrows(InvalidCredentialsException.class,
+                () -> service.changeStatus(USERNAME, "wrong", false));
+        verifyNoInteractions(userStatusService);
     }
 
     // --- findUnassignedTrainers ---

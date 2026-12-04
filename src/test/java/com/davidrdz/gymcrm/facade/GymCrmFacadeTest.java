@@ -80,10 +80,9 @@ class GymCrmFacadeTest {
     }
 
     @Test
-    void shouldDelegateToggleTrainerActive() {
-        when(trainerService.toggleActive(USERNAME, PASSWORD)).thenReturn(true);
-
-        assertTrue(facade.toggleTrainerActive(USERNAME, PASSWORD));
+    void shouldDelegateChangeTrainerStatus() {
+        facade.changeTrainerStatus(USERNAME, PASSWORD, false);
+        verify(trainerService).changeStatus(USERNAME, PASSWORD, false);
     }
 
     @Test
@@ -133,9 +132,9 @@ class GymCrmFacadeTest {
     }
 
     @Test
-    void shouldDelegateToggleTraineeActive() {
-        when(traineeService.toggleActive(USERNAME, PASSWORD)).thenReturn(false);
-        assertFalse(facade.toggleTraineeActive(USERNAME, PASSWORD));
+    void shouldDelegateChangeTraineeStatus() {
+        facade.changeTraineeStatus(USERNAME, PASSWORD, true);
+        verify(traineeService).changeStatus(USERNAME, PASSWORD, true);
     }
 
     @Test

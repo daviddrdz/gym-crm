@@ -12,12 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,6 +24,7 @@ public class TraineeService {
     private AuthenticationService authenticationService;
     private UsernameGenerator usernameGenerator;
     private PasswordGenerator passwordGenerator;
+    private UserStatusService userStatusService;
 
     @Autowired
     public void setTraineeRepository(TraineeRepository traineeRepository) {
@@ -53,6 +49,11 @@ public class TraineeService {
     @Autowired
     public void setPasswordGenerator(PasswordGenerator passwordGenerator) {
         this.passwordGenerator = passwordGenerator;
+    }
+
+    @Autowired
+    public void setUserStatusService(UserStatusService userStatusService) {
+        this.userStatusService = userStatusService;
     }
 
     public boolean matchCredentials(String username, String password) {
@@ -98,17 +99,9 @@ public class TraineeService {
         user.setLastName(changes.getUser().getLastName());
         trainee.setDateOfBirth(changes.getDateOfBirth());
         trainee.setAddress(changes.getAddress());
+        user.setActive(changes.getUser().isActive());
         log.info("Trainee profile updated for {}", username);
         return trainee;
-    }
-
-    @Transactional
-    public boolean toggleActive(String username, String password) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, password);
-        User user = trainee.getUser();
-        user.setActive(!user.isActive());
-        log.info("Trainee {} is now {}", username, user.isActive() ? "active" : "inactive");
-        return user.isActive();
     }
 
     @Transactional
@@ -139,6 +132,12 @@ public class TraineeService {
         trainee.getTrainers().clear();
         trainee.getTrainers().addAll(found);
         log.info("Trainers of trainee {} updated ({} assigned)", username, found.size());
+    }
+
+    @Transactional
+    public void changeStatus(String username, String password, boolean active) {
+        Trainee trainee = authenticationService.authenticateTrainee(username, password);
+        userStatusService.changeStatus(trainee.getUser(), active);
     }
 
     private void validateProfile(Trainee trainee) {

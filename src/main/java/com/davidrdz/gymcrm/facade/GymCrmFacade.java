@@ -3,7 +3,6 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
-import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -12,11 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 @Component
 public class GymCrmFacade {
@@ -60,9 +57,9 @@ public class GymCrmFacade {
         return trainerService.update(username, password, changes);
     }
 
-    public boolean toggleTrainerActive(String username, String password) {
-        log.debug("Facade: toggle active status of trainer {}", username);
-        return trainerService.toggleActive(username, password);
+    public void changeTrainerStatus(String username, String password, boolean active) {
+        log.debug("Facade: change status of trainer {} to {}", username, active);
+        trainerService.changeStatus(username, password, active);
     }
 
     public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
@@ -97,9 +94,9 @@ public class GymCrmFacade {
         return traineeService.update(username, password, changes);
     }
 
-    public boolean toggleTraineeActive(String username, String password) {
-        log.debug("Facade: toggle active status of trainee {}", username);
-        return traineeService.toggleActive(username, password);
+    public void changeTraineeStatus(String username, String password, boolean active) {
+        log.debug("Facade: change status of trainee {} to {}", username, active);
+        traineeService.changeStatus(username, password, active);
     }
 
     public void deleteTrainee(String username, String password) {

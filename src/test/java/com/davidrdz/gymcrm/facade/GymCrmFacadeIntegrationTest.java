@@ -2,6 +2,7 @@ package com.davidrdz.gymcrm.facade;
 
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.*;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
@@ -44,11 +45,16 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.matchTraineeCredentials(username, "newPass123"));
         assertFalse(facade.matchTraineeCredentials(username, password));
 
-        assertFalse(facade.toggleTraineeActive(username, "newPass123"));
-        assertTrue(facade.toggleTraineeActive(username, "newPass123"));
+        facade.changeTraineeStatus(username, "newPass123", false);
+        assertFalse(facade.findTraineeByUsername(username, "newPass123").getUser().isActive());
+        assertThrows(ConflictException.class,
+                () -> facade.changeTraineeStatus(username, "newPass123", false));
+        facade.changeTraineeStatus(username, "newPass123", true);
+        assertTrue(facade.findTraineeByUsername(username, "newPass123").getUser().isActive());
 
         Trainee changes = newTrainee("Michael", "Ross");
         changes.setAddress("Main St 1");
+        changes.getUser().setActive(true);
         facade.updateTrainee(username, "newPass123", changes);
 
         Trainee reloaded = facade.findTraineeByUsername(username, "newPass123");
@@ -71,12 +77,15 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.matchTrainerCredentials(username, password));
 
         facade.changeTrainerPassword(username, password, "newPass123");
-        assertFalse(facade.toggleTrainerActive(username, "newPass123"));
-        facade.updateTrainer(username, "newPass123", newTrainer("Paul", "Walker", "Yoga"));
+        facade.changeTrainerStatus(username, "newPass123", false);
+
+        Trainer changes = newTrainer("Paul", "Walker", "Yoga");
+        changes.getUser().setActive(true);
+        facade.updateTrainer(username, "newPass123", changes);
 
         Trainer reloaded = facade.findTrainerByUsername(username, "newPass123");
-        assertEquals("Yoga", reloaded.getSpecialization().getTrainingTypeName());
-        assertFalse(reloaded.getUser().isActive());
+        assertEquals("Fitness", reloaded.getSpecialization().getTrainingTypeName());
+        assertTrue(reloaded.getUser().isActive());
     }
 
     @Test
