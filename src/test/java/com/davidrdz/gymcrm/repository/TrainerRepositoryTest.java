@@ -139,6 +139,21 @@ public class TrainerRepositoryTest {
         assertTrue(repository.findByUsernames(List.of()).isEmpty());
     }
 
+    @Test
+    void shouldDetectTrainerByFullName() {
+        saveTrainer("John", "Smith");
+        flushAndClear();
+        assertTrue(repository.existsByFirstNameAndLastName("John", "Smith"));
+        assertFalse(repository.existsByFirstNameAndLastName("John", "Doe"));
+    }
+
+    @Test
+    void shouldNotCountTraineesAsTrainers() {
+        saveTrainee("Jane", "Doe");
+        flushAndClear();
+        assertFalse(repository.existsByFirstNameAndLastName("Jane", "Doe"));
+    }
+
     private Trainer newTrainer() {
         User user = new User();
         user.setFirstName("John");

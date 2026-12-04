@@ -3,7 +3,9 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.slf4j.Logger;
@@ -19,12 +21,18 @@ import java.util.NoSuchElementException;
 public class TrainerService {
     private static final Logger log = LoggerFactory.getLogger(TrainerService.class);
 
+    private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
     private TrainingTypeRepository trainingTypeRepository;
     private AuthenticationService authenticationService;
     private UsernameGenerator usernameGenerator;
     private PasswordGenerator passwordGenerator;
     private UserStatusService userStatusService;
+
+    @Autowired
+    public void setTraineeRepository(TraineeRepository traineeRepository) {
+        this.traineeRepository = traineeRepository;
+    }
 
     @Autowired
     public void setTrainerRepository(TrainerRepository trainerRepository) {
@@ -59,6 +67,7 @@ public class TrainerService {
     @Transactional
     public Trainer create(Trainer trainer) {
         validateNew(trainer);
+        ensureNotRegisteredAsTrainee(trainer.getUser());
         trainer.setSpecialization(resolveSpecialization(trainer.getSpecialization()));
 
         User user = trainer.getUser();
@@ -117,6 +126,12 @@ public class TrainerService {
     public void changeStatus(String username, String password, boolean active) {
         Trainer trainer = authenticationService.authenticateTrainer(username, password);
         userStatusService.changeStatus(trainer.getUser(), active);
+    }
+
+    private void ensureNotRegisteredAsTrainee(User user) {
+        if (traineeRepository.existsByFirstNameAndLastName(user.getFirstName(), user.getLastName())) {
+            throw new ConflictException("A trainee with the same name is already registered");
+        }
     }
 
     private TrainingType resolveSpecialization(TrainingType specialization) {

@@ -69,6 +69,14 @@ class TraineeRepositoryTest {
         assertFalse(userRepository.existsByUsername("Jane.Doe"));
     }
 
+    @Test
+    void shouldDetectTraineeByFullName() {
+        repository.save(newTrainee());
+        flushAndClear();
+        assertTrue(repository.existsByFirstNameAndLastName("Jane", "Doe"));
+        assertFalse(repository.existsByFirstNameAndLastName("Jane", "Smith"));
+    }
+
     private Trainee newTrainee() {
         User user = new User();
         user.setFirstName("Jane");

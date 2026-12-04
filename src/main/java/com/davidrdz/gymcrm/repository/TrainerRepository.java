@@ -64,4 +64,17 @@ public class TrainerRepository {
                 .setParameterList("usernames", usernames)
                 .getResultList();
     }
+
+    public boolean existsByFirstNameAndLastName(String firstName, String lastName) {
+        Long count = session()
+                .createQuery("""
+                select count(t) from Trainer t
+                where t.user.firstName = :firstName
+                  and t.user.lastName = :lastName
+                """, Long.class)
+                .setParameter("firstName", firstName)
+                .setParameter("lastName", lastName)
+                .getSingleResult();
+        return count > 0;
+    }
 }

@@ -168,4 +168,11 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.findTrainerTrainings(fitnessUsername, fitnessPassword, null, null, null).isEmpty());
         assertTrue(facade.findTrainerTrainings(yogaUsername, yogaPassword, null, null, null).isEmpty());
     }
+
+    @Test
+    void shouldNotRegisterSamePersonAsTrainerAndTrainee() {
+        facade.createTrainer(newTrainer("Samantha", "Wheeler", "Fitness"));
+        assertThrows(ConflictException.class,
+                () -> facade.createTrainee(newTrainee("Samantha", "Wheeler")));
+    }
 }

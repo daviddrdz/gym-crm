@@ -4,7 +4,9 @@ import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,7 @@ class TrainerServiceTest {
     private static final String USERNAME = "John.Smith";
     private static final String PASSWORD = "secret12345";
 
+    @Mock private TraineeRepository traineeRepository;
     @Mock private TrainerRepository trainerRepository;
     @Mock private TrainingTypeRepository trainingTypeRepository;
     @Mock private AuthenticationService authenticationService;
@@ -37,6 +40,7 @@ class TrainerServiceTest {
     @BeforeEach
     void setUp() {
         service = new TrainerService();
+        service.setTraineeRepository(traineeRepository);
         service.setTrainerRepository(trainerRepository);
         service.setTrainingTypeRepository(trainingTypeRepository);
         service.setAuthenticationService(authenticationService);
@@ -102,6 +106,14 @@ class TrainerServiceTest {
     void shouldRejectMissingUserOnCreate() {
         assertThrows(IllegalArgumentException.class, () -> service.create(new Trainer()));
         verifyNoInteractions(trainerRepository);
+    }
+
+    @Test
+    void shouldRejectTrainerWhenTraineeWithSameNameExists() {
+        when(traineeRepository.existsByFirstNameAndLastName("John", "Smith")).thenReturn(true);
+        assertThrows(ConflictException.class,
+                () -> service.create(newTrainer("John", "Smith", "Fitness")));
+        verifyNoInteractions(trainingTypeRepository, usernameGenerator, passwordGenerator, trainerRepository);
     }
 
     // --- matchCredentials ---

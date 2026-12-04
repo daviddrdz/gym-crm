@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
@@ -69,6 +70,7 @@ public class TraineeService {
     public Trainee create(Trainee trainee) {
         validateNew(trainee);
         User user = trainee.getUser();
+        ensureNotRegisteredAsTrainer(user);
         user.setUsername(usernameGenerator.generate(user.getFirstName(), user.getLastName()));
         user.setPassword(passwordGenerator.generate());
         user.setActive(true);
@@ -138,6 +140,12 @@ public class TraineeService {
     public void changeStatus(String username, String password, boolean active) {
         Trainee trainee = authenticationService.authenticateTrainee(username, password);
         userStatusService.changeStatus(trainee.getUser(), active);
+    }
+
+    private void ensureNotRegisteredAsTrainer(User user) {
+        if (trainerRepository.existsByFirstNameAndLastName(user.getFirstName(), user.getLastName())) {
+            throw new ConflictException("A trainer with the same name is already registered");
+        }
     }
 
     private void validateProfile(Trainee trainee) {

@@ -85,6 +85,13 @@ class TraineeServiceTest {
         verifyNoInteractions(traineeRepository);
     }
 
+    @Test
+    void shouldRejectTraineeWhenTrainerWithSameNameExists() {
+        when(trainerRepository.existsByFirstNameAndLastName("Jane", "Doe")).thenReturn(true);
+        assertThrows(ConflictException.class, () -> service.create(newTrainee("Jane", "Doe")));
+        verifyNoInteractions(usernameGenerator, passwordGenerator, traineeRepository);
+    }
+
     // --- matchCredentials ---
 
     @Test
