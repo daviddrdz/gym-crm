@@ -12,6 +12,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -107,6 +108,24 @@ public class TrainerRepositoryTest {
 
         assertEquals(List.of("Anna.Lee"),
                 usernames(repository.findNotAssignedToTrainee("Jane.Doe")));
+    }
+
+    @Test
+    void shouldFindTrainersByUsernamesIgnoringUnknownOnes() {
+        saveTrainer("John", "Smith");
+        saveTrainer("Anna", "Lee");
+        saveTrainer("Bob", "Stone");
+        flushAndClear();
+
+        List<Trainer> result = repository.findByUsernames(
+                List.of("John.Smith", "Anna.Lee", "Ghost.Trainer"));
+
+        assertEquals(Set.of("John.Smith", "Anna.Lee"), Set.copyOf(usernames(result)));
+    }
+
+    @Test
+    void shouldReturnEmptyListForEmptyUsernames() {
+        assertTrue(repository.findByUsernames(List.of()).isEmpty());
     }
 
     private Trainer newTrainer() {
