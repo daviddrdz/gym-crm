@@ -1,9 +1,9 @@
 package com.davidrdz.gymcrm.facade;
 
 import com.davidrdz.gymcrm.entity.Trainee;
-import com.davidrdz.gymcrm.model.Trainer;
-import com.davidrdz.gymcrm.model.Training;
-import com.davidrdz.gymcrm.model.TrainingType;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -40,19 +40,34 @@ public class GymCrmFacade {
         return trainerService.create(trainer);
     }
 
-    public Trainer updateTrainer(Trainer trainer) {
-        log.debug("Facade: update trainer");
-        return trainerService.update(trainer);
+    public boolean matchTrainerCredentials(String username, String password) {
+        log.debug("Facade: match credentials of trainer {}", username);
+        return trainerService.matchCredentials(username, password);
     }
 
-    public Optional<Trainer> findTrainer(Long id) {
-        log.debug("Facade: find trainer {}", id);
-        return trainerService.findById(id);
+    public Trainer findTrainerByUsername(String username, String password) {
+        log.debug("Facade: find trainer {}", username);
+        return trainerService.findByUsername(username, password);
     }
 
-    public List<Trainer> findAllTrainers() {
-        log.debug("Facade: find all trainers");
-        return trainerService.findAll();
+    public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: change password of trainer {}", username);
+        trainerService.changePassword(username, oldPassword, newPassword);
+    }
+
+    public Trainer updateTrainer(String username, String password, Trainer changes) {
+        log.debug("Facade: update trainer {}", username);
+        return trainerService.update(username, password, changes);
+    }
+
+    public boolean toggleTrainerActive(String username, String password) {
+        log.debug("Facade: toggle active status of trainer {}", username);
+        return trainerService.toggleActive(username, password);
+    }
+
+    public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
+        log.debug("Facade: find trainers not assigned to trainee {}", traineeUsername);
+        return trainerService.findUnassignedTrainers(traineeUsername, traineePassword);
     }
 
     // --- Trainees ---

@@ -2,12 +2,16 @@ package com.davidrdz.gymcrm.facade;
 
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,6 +63,55 @@ class GymCrmFacadeIntegrationTest {
 
         facade.deleteTrainee(username, "newPass123");
         assertFalse(facade.matchTraineeCredentials(username, "newPass123"));
+    }
+
+    @Test
+    void shouldRunTrainerProfileLifecycle() {
+        Trainer created = facade.createTrainer(newTrainer("Paul", "Walker", "Fitness"));
+        String username = created.getUser().getUsername();
+        String password = created.getUser().getPassword();
+
+        assertEquals("Paul.Walker", username);
+        assertEquals("Fitness", created.getSpecialization().getTrainingTypeName());
+        assertTrue(facade.matchTrainerCredentials(username, password));
+
+        facade.changeTrainerPassword(username, password, "newPass123");
+        assertFalse(facade.toggleTrainerActive(username, "newPass123"));
+        facade.updateTrainer(username, "newPass123", newTrainer("Paul", "Walker", "Yoga"));
+
+        Trainer reloaded = facade.findTrainerByUsername(username, "newPass123");
+        assertEquals("Yoga", reloaded.getSpecialization().getTrainingTypeName());
+        assertFalse(reloaded.getUser().isActive());
+    }
+
+    @Test
+    void shouldListOnlyTrainersNotAssignedToTrainee() {
+        Trainee trainee = facade.createTrainee(newTrainee("Rachel", "Zane"));
+        String traineeUsername = trainee.getUser().getUsername();
+        String traineePassword = trainee.getUser().getPassword();
+        String assigned = facade.createTrainer(newTrainer("Harvey", "Specter", "Fitness"))
+                .getUser().getUsername();
+        String free = facade.createTrainer(newTrainer("Louis", "Litt", "Yoga"))
+                .getUser().getUsername();
+
+        facade.updateTraineeTrainers(traineeUsername, traineePassword, List.of(assigned));
+
+        List<String> unassigned = facade.findUnassignedTrainers(traineeUsername, traineePassword)
+                .stream().map(t -> t.getUser().getUsername()).toList();
+        assertTrue(unassigned.contains(free));
+        assertFalse(unassigned.contains(assigned));
+    }
+
+    private Trainer newTrainer(String firstName, String lastName, String typeName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        TrainingType type = new TrainingType();
+        type.setTrainingTypeName(typeName);
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        trainer.setSpecialization(type);
+        return trainer;
     }
 
     private Trainee newTrainee(String firstName, String lastName) {

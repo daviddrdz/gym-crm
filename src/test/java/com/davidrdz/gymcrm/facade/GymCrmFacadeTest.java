@@ -1,7 +1,7 @@
 package com.davidrdz.gymcrm.facade;
 
 import com.davidrdz.gymcrm.entity.Trainee;
-import com.davidrdz.gymcrm.model.Trainer;
+import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.model.Training;
 import com.davidrdz.gymcrm.model.TrainingType;
 import com.davidrdz.gymcrm.service.TraineeService;
@@ -52,27 +52,49 @@ class GymCrmFacadeTest {
     }
 
     @Test
+    void shouldDelegateMatchTrainerCredentials() {
+        when(trainerService.matchCredentials(USERNAME, PASSWORD)).thenReturn(true);
+
+        assertTrue(facade.matchTrainerCredentials(USERNAME, PASSWORD));
+    }
+
+    @Test
+    void shouldDelegateFindTrainerByUsername() {
+        Trainer trainer = new Trainer();
+        when(trainerService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainer);
+
+        assertSame(trainer, facade.findTrainerByUsername(USERNAME, PASSWORD));
+    }
+
+    @Test
+    void shouldDelegateChangeTrainerPassword() {
+        facade.changeTrainerPassword(USERNAME, PASSWORD, "newPass123");
+
+        verify(trainerService).changePassword(USERNAME, PASSWORD, "newPass123");
+    }
+
+    @Test
     void shouldDelegateUpdateTrainer() {
-        Trainer trainer = new Trainer();
+        Trainer changes = new Trainer();
         Trainer expected = new Trainer();
-        when(trainerService.update(trainer)).thenReturn(expected);
+        when(trainerService.update(USERNAME, PASSWORD, changes)).thenReturn(expected);
 
-        assertSame(expected, facade.updateTrainer(trainer));
-        verify(trainerService).update(trainer);
+        assertSame(expected, facade.updateTrainer(USERNAME, PASSWORD, changes));
     }
 
     @Test
-    void shouldDelegateFindTrainer() {
-        Trainer trainer = new Trainer();
-        when(trainerService.findById(1L)).thenReturn(Optional.of(trainer));
-        assertSame(trainer, facade.findTrainer(1L).orElseThrow());
+    void shouldDelegateToggleTrainerActive() {
+        when(trainerService.toggleActive(USERNAME, PASSWORD)).thenReturn(true);
+
+        assertTrue(facade.toggleTrainerActive(USERNAME, PASSWORD));
     }
 
     @Test
-    void shouldDelegateFindAllTrainers() {
+    void shouldDelegateFindUnassignedTrainers() {
         Trainer trainer = new Trainer();
-        when(trainerService.findAll()).thenReturn(List.of(trainer));
-        assertEquals(1, facade.findAllTrainers().size());
+        when(trainerService.findUnassignedTrainers(USERNAME, PASSWORD)).thenReturn(List.of(trainer));
+
+        assertEquals(List.of(trainer), facade.findUnassignedTrainers(USERNAME, PASSWORD));
     }
 
     // --- Trainees ---
