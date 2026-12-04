@@ -41,7 +41,7 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.matchTraineeCredentials(username, password));
         assertFalse(facade.matchTraineeCredentials(username, "wrong"));
 
-        facade.changeTraineePassword(username, password, "newPass123");
+        facade.changePassword(username, password, "newPass123");
         assertTrue(facade.matchTraineeCredentials(username, "newPass123"));
         assertFalse(facade.matchTraineeCredentials(username, password));
 
@@ -76,7 +76,7 @@ class GymCrmFacadeIntegrationTest {
         assertEquals("Fitness", created.getSpecialization().getTrainingTypeName());
         assertTrue(facade.matchTrainerCredentials(username, password));
 
-        facade.changeTrainerPassword(username, password, "newPass123");
+        facade.changePassword(username, password, "newPass123");
         facade.changeTrainerStatus(username, "newPass123", false);
 
         Trainer changes = newTrainer("Paul", "Walker", "Yoga");

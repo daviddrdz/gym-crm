@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.service.AuthenticationService;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -19,15 +20,25 @@ import java.util.List;
 public class GymCrmFacade {
     private static final Logger log = LoggerFactory.getLogger(GymCrmFacade.class);
 
+    private final AuthenticationService authenticationService;
     private final TrainerService trainerService;
     private final TraineeService traineeService;
     private final TrainingService trainingService;
 
     @Autowired
-    public GymCrmFacade(TrainerService trainerService, TraineeService traineeService, TrainingService trainingService) {
+    public GymCrmFacade(AuthenticationService authenticationService, TrainerService trainerService,
+                        TraineeService traineeService, TrainingService trainingService) {
+        this.authenticationService = authenticationService;
         this.trainerService = trainerService;
         this.traineeService = traineeService;
         this.trainingService = trainingService;
+    }
+
+    // --- Users ---
+
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: change password of user {}", username);
+        authenticationService.changePassword(username, oldPassword, newPassword);
     }
 
     // --- Trainers ---
@@ -45,11 +56,6 @@ public class GymCrmFacade {
     public Trainer findTrainerByUsername(String username, String password) {
         log.debug("Facade: find trainer {}", username);
         return trainerService.findByUsername(username, password);
-    }
-
-    public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
-        log.debug("Facade: change password of trainer {}", username);
-        trainerService.changePassword(username, oldPassword, newPassword);
     }
 
     public Trainer updateTrainer(String username, String password, Trainer changes) {
@@ -82,11 +88,6 @@ public class GymCrmFacade {
     public Trainee findTraineeByUsername(String username, String password) {
         log.debug("Facade: find trainee {}", username);
         return traineeService.findByUsername(username, password);
-    }
-
-    public void changeTraineePassword(String username, String oldPassword, String newPassword) {
-        log.debug("Facade: change password of trainee {}", username);
-        traineeService.changePassword(username, oldPassword, newPassword);
     }
 
     public Trainee updateTrainee(String username, String password, Trainee changes) {

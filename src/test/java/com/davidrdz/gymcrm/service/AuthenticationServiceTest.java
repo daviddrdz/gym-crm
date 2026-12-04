@@ -18,8 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -81,7 +80,33 @@ class AuthenticationServiceTest {
         verifyNoInteractions(userRepository);
     }
 
-    // ---------- trainee ----------
+    @Test
+    void shouldChangePasswordWhenOldPasswordMatches() {
+        User user = newUser("Jane.Doe", "secret12345");
+        when(userRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(user));
+        service.changePassword("Jane.Doe", "secret12345", "newPass123");
+        assertEquals("newPass123", user.getPassword());
+    }
+
+    @Test
+    void shouldNotChangePasswordWhenOldPasswordIsWrong() {
+        User user = newUser("Jane.Doe", "secret12345");
+        when(userRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(user));
+        assertThrows(InvalidCredentialsException.class,
+                () -> service.changePassword("Jane.Doe", "wrong", "newPass123"));
+        assertEquals("secret12345", user.getPassword());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldRejectBlankNewPassword(String newPassword) {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changePassword("Jane.Doe", "secret12345", newPassword));
+        verifyNoInteractions(userRepository);
+    }
+
+    // --- trainee ---
 
     @Test
     void shouldAuthenticateTraineeWithCorrectCredentials() {
@@ -123,7 +148,7 @@ class AuthenticationServiceTest {
         verifyNoInteractions(traineeRepository);
     }
 
-    // ---------- trainer ----------
+    // --- trainer ---
 
     @Test
     void shouldAuthenticateTrainerWithCorrectCredentials() {
@@ -165,7 +190,7 @@ class AuthenticationServiceTest {
         verifyNoInteractions(trainerRepository);
     }
 
-    // ---------- helpers ----------
+    // --- helpers ---
 
     private Trainee newTrainee(String username, String password) {
         Trainee trainee = new Trainee();

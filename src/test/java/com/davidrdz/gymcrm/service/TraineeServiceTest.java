@@ -120,37 +120,6 @@ class TraineeServiceTest {
         assertSame(trainee, service.findByUsername(USERNAME, PASSWORD));
     }
 
-    // --- changePassword ---
-
-    @Test
-    void shouldChangePassword() {
-        Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-
-        service.changePassword(USERNAME, PASSWORD, "newPass123");
-
-        assertEquals("newPass123", trainee.getUser().getPassword());
-    }
-
-    @Test
-    void shouldRejectBlankNewPassword() {
-        Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.changePassword(USERNAME, PASSWORD, " "));
-        assertEquals(PASSWORD, trainee.getUser().getPassword());
-    }
-
-    @Test
-    void shouldPropagateAuthenticationFailureOnChangePassword() {
-        when(authenticationService.authenticateTrainee(USERNAME, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.changePassword(USERNAME, "wrong", "newPass123"));
-    }
-
     // --- update ---
 
     @Test

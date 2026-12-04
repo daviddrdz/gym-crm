@@ -85,14 +85,6 @@ public class TraineeService {
     }
 
     @Transactional
-    public void changePassword(String username, String oldPassword, String newPassword) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, oldPassword);
-        Validations.requireText(newPassword, "New password");
-        trainee.getUser().setPassword(newPassword);
-        log.info("Password changed for trainee {}", username);
-    }
-
-    @Transactional
     public Trainee update(String username, String password, Trainee changes) {
         Trainee trainee = authenticationService.authenticateTrainee(username, password);
         validateProfile(changes);

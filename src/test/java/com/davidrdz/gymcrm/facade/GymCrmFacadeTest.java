@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.service.AuthenticationService;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -23,18 +24,24 @@ class GymCrmFacadeTest {
     private static final String USERNAME = "Jane.Doe";
     private static final String PASSWORD = "secret12345";
 
-    @Mock
-    private TrainerService trainerService;
-    @Mock
-    private TraineeService traineeService;
-    @Mock
-    private TrainingService trainingService;
+    @Mock private AuthenticationService authenticationService;
+    @Mock private TrainerService trainerService;
+    @Mock private TraineeService traineeService;
+    @Mock private TrainingService trainingService;
 
     private GymCrmFacade facade;
 
     @BeforeEach
     void setUp() {
-        facade = new GymCrmFacade(trainerService, traineeService, trainingService);
+        facade = new GymCrmFacade(authenticationService, trainerService, traineeService, trainingService);
+    }
+
+    // --- Users ---
+
+    @Test
+    void shouldDelegateChangePassword() {
+        facade.changePassword(USERNAME, PASSWORD, "newPass123");
+        verify(authenticationService).changePassword(USERNAME, PASSWORD, "newPass123");
     }
 
     // --- Trainers ---
@@ -61,13 +68,6 @@ class GymCrmFacadeTest {
         when(trainerService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainer);
 
         assertSame(trainer, facade.findTrainerByUsername(USERNAME, PASSWORD));
-    }
-
-    @Test
-    void shouldDelegateChangeTrainerPassword() {
-        facade.changeTrainerPassword(USERNAME, PASSWORD, "newPass123");
-
-        verify(trainerService).changePassword(USERNAME, PASSWORD, "newPass123");
     }
 
     @Test
@@ -115,12 +115,6 @@ class GymCrmFacadeTest {
         Trainee trainee = new Trainee();
         when(traineeService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainee);
         assertSame(trainee, facade.findTraineeByUsername(USERNAME, PASSWORD));
-    }
-
-    @Test
-    void shouldDelegateChangeTraineePassword() {
-        facade.changeTraineePassword(USERNAME, PASSWORD, "newPass123");
-        verify(traineeService).changePassword(USERNAME, PASSWORD, "newPass123");
     }
 
     @Test

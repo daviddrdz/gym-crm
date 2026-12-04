@@ -63,6 +63,14 @@ public class AuthenticationService {
                 .orElseThrow(() -> invalidCredentials("user", username));
     }
 
+    @Transactional
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        Validations.requireText(newPassword, "New password");
+        User user = authenticate(username, oldPassword);
+        user.setPassword(newPassword);
+        log.info("Password changed for user {}", username);
+    }
+
     private InvalidCredentialsException invalidCredentials(String role, String username) {
         log.warn("Failed authentication attempt for {} {}", role, username);
         return new InvalidCredentialsException("Invalid username or password");

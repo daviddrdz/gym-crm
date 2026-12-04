@@ -144,28 +144,6 @@ class TrainerServiceTest {
         assertSame(trainer, service.findByUsername(USERNAME, PASSWORD));
     }
 
-    // --- changePassword ---
-
-    @Test
-    void shouldChangePassword() {
-        Trainer trainer = existingTrainer();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
-
-        service.changePassword(USERNAME, PASSWORD, "newPass123");
-
-        assertEquals("newPass123", trainer.getUser().getPassword());
-    }
-
-    @Test
-    void shouldRejectBlankNewPassword() {
-        Trainer trainer = existingTrainer();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.changePassword(USERNAME, PASSWORD, ""));
-        assertEquals(PASSWORD, trainer.getUser().getPassword());
-    }
-
     // --- update ---
 
     @Test
