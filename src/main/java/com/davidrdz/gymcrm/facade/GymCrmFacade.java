@@ -113,20 +113,27 @@ public class GymCrmFacade {
         traineeService.updateTrainers(username, password, trainerUsernames);
     }
 
-    // --- Training ---
 
-    public Training createTraining(Long traineeId, Long trainerId, String name, TrainingType type, LocalDate date, Duration duration) {
-        log.debug("Facade: create training");
-        return trainingService.create(traineeId, trainerId, name, type, date, duration);
+    // --- Trainings ---
+
+    public Training createTraining(String traineeUsername, String traineePassword, String trainerUsername,
+                                   String trainingName, String trainingTypeName,
+                                   LocalDate trainingDate, Integer durationMinutes) {
+        log.debug("Facade: create training for trainee {}", traineeUsername);
+        return trainingService.create(traineeUsername, traineePassword, trainerUsername,
+                trainingName, trainingTypeName, trainingDate, durationMinutes);
     }
 
-    public Optional<Training> findTraining(Long id) {
-        log.debug("Facade: find training {}", id);
-        return trainingService.findById(id);
+    public List<Training> findTraineeTrainings(String username, String password,
+                                               LocalDate from, LocalDate to,
+                                               String trainerName, String trainingTypeName) {
+        log.debug("Facade: find trainings of trainee {}", username);
+        return trainingService.findTraineeTrainings(username, password, from, to, trainerName, trainingTypeName);
     }
 
-    public List<Training> findAllTrainings() {
-        log.debug("Facade: find all trainings");
-        return trainingService.findAll();
+    public List<Training> findTrainerTrainings(String username, String password,
+                                               LocalDate from, LocalDate to, String traineeName) {
+        log.debug("Facade: find trainings of trainer {}", username);
+        return trainingService.findTrainerTrainings(username, password, from, to, traineeName);
     }
 }

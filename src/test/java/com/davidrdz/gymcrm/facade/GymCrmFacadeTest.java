@@ -2,8 +2,7 @@ package com.davidrdz.gymcrm.facade;
 
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
-import com.davidrdz.gymcrm.model.Training;
-import com.davidrdz.gymcrm.model.TrainingType;
+import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -13,10 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -154,34 +151,34 @@ class GymCrmFacadeTest {
         verify(traineeService).updateTrainers(USERNAME, PASSWORD, trainers);
     }
 
-    // --- Training ---
+    // --- Trainings ---
 
     @Test
     void shouldDelegateCreateTraining() {
-        TrainingType type = new TrainingType("Cardio");
         LocalDate date = LocalDate.of(2026, 12, 1);
-        Duration duration = Duration.ofHours(1);
         Training expected = new Training();
-        when(trainingService.create(2L, 1L, "Morning Cardio", type, date, duration))
+        when(trainingService.create(USERNAME, PASSWORD, "John.Smith", "Morning Run", "Fitness", date, 60))
                 .thenReturn(expected);
 
-        Training result = facade.createTraining(2L, 1L, "Morning Cardio", type, date, duration);
-
-        assertSame(expected, result);
-        verify(trainingService).create(2L, 1L, "Morning Cardio", type, date, duration);
+        assertSame(expected,
+                facade.createTraining(USERNAME, PASSWORD, "John.Smith", "Morning Run", "Fitness", date, 60));
     }
 
     @Test
-    void shouldDelegateFindTraining() {
-        Training training = new Training();
-        when(trainingService.findById(1L)).thenReturn(Optional.of(training));
-        assertSame(training, facade.findTraining(1L).orElseThrow());
+    void shouldDelegateFindTraineeTrainings() {
+        List<Training> expected = List.of(new Training());
+        when(trainingService.findTraineeTrainings(USERNAME, PASSWORD, null, null, "John", null))
+                .thenReturn(expected);
+
+        assertSame(expected, facade.findTraineeTrainings(USERNAME, PASSWORD, null, null, "John", null));
     }
 
     @Test
-    void shouldDelegateFindAllTrainings() {
-        Training training = new Training();
-        when(trainingService.findAll()).thenReturn(List.of(training));
-        assertEquals(1, facade.findAllTrainings().size());
+    void shouldDelegateFindTrainerTrainings() {
+        List<Training> expected = List.of(new Training());
+        when(trainingService.findTrainerTrainings(USERNAME, PASSWORD, null, null, "Jane"))
+                .thenReturn(expected);
+
+        assertSame(expected, facade.findTrainerTrainings(USERNAME, PASSWORD, null, null, "Jane"));
     }
 }
