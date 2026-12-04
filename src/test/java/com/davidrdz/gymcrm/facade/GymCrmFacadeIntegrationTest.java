@@ -137,29 +137,35 @@ class GymCrmFacadeIntegrationTest {
         Trainee trainee = facade.createTrainee(newTrainee("Donna", "Paulsen"));
         String traineeUsername = trainee.getUser().getUsername();
         String traineePassword = trainee.getUser().getPassword();
-        Trainer trainer = facade.createTrainer(newTrainer("Jessica", "Pearson", "Fitness"));
-        String trainerUsername = trainer.getUser().getUsername();
-        String trainerPassword = trainer.getUser().getPassword();
 
-        facade.createTraining(traineeUsername, traineePassword, trainerUsername,
-                "Morning Run", "Fitness", LocalDate.of(2026, 1, 10), 60);
-        facade.createTraining(traineeUsername, traineePassword, trainerUsername,
-                "Evening Yoga", "Yoga", LocalDate.of(2026, 3, 5), 45);
+        Trainer fitnessTrainer = facade.createTrainer(newTrainer("Katrina", "Bennett", "Fitness"));
+        String fitnessUsername = fitnessTrainer.getUser().getUsername();
+        String fitnessPassword = fitnessTrainer.getUser().getPassword();
+
+        Trainer yogaTrainer = facade.createTrainer(newTrainer("Alex", "Williams", "Yoga"));
+        String yogaUsername = yogaTrainer.getUser().getUsername();
+        String yogaPassword = yogaTrainer.getUser().getPassword();
+
+        facade.createTraining(traineeUsername, traineePassword, fitnessUsername,
+                "Morning Run", LocalDate.of(2026, 1, 10), 60);
+        facade.createTraining(traineeUsername, traineePassword, yogaUsername,
+                "Evening Yoga", LocalDate.of(2026, 3, 5), 45);
 
         List<Training> fitness = facade.findTraineeTrainings(
                 traineeUsername, traineePassword, null, null, null, "Fitness");
         assertEquals(1, fitness.size());
         Training training = fitness.get(0);
         assertEquals("Morning Run", training.getTrainingName());
-        assertEquals(trainerUsername, training.getTrainer().getUser().getUsername());
+        assertEquals(fitnessUsername, training.getTrainer().getUser().getUsername());
         assertEquals("Fitness", training.getTrainingType().getTrainingTypeName());
 
-        List<String> forTrainer = facade.findTrainerTrainings(
-                        trainerUsername, trainerPassword, LocalDate.of(2026, 2, 1), null, "Donna")
+        List<String> forYogaTrainer = facade.findTrainerTrainings(
+                        yogaUsername, yogaPassword, LocalDate.of(2026, 2, 1), null, "Donna")
                 .stream().map(Training::getTrainingName).toList();
-        assertEquals(List.of("Evening Yoga"), forTrainer);
+        assertEquals(List.of("Evening Yoga"), forYogaTrainer);
 
         facade.deleteTrainee(traineeUsername, traineePassword);
-        assertTrue(facade.findTrainerTrainings(trainerUsername, trainerPassword, null, null, null).isEmpty());
+        assertTrue(facade.findTrainerTrainings(fitnessUsername, fitnessPassword, null, null, null).isEmpty());
+        assertTrue(facade.findTrainerTrainings(yogaUsername, yogaPassword, null, null, null).isEmpty());
     }
 }

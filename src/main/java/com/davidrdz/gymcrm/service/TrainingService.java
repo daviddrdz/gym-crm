@@ -3,10 +3,8 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
-import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
-import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +21,6 @@ public class TrainingService {
 
     private TrainingRepository trainingRepository;
     private TrainerRepository trainerRepository;
-    private TrainingTypeRepository trainingTypeRepository;
     private AuthenticationService authenticationService;
 
     @Autowired
@@ -37,23 +34,16 @@ public class TrainingService {
     }
 
     @Autowired
-    public void setTrainingTypeRepository(TrainingTypeRepository trainingTypeRepository) {
-        this.trainingTypeRepository = trainingTypeRepository;
-    }
-
-    @Autowired
     public void setAuthenticationService(AuthenticationService authenticationService) {
         this.authenticationService = authenticationService;
     }
 
     @Transactional
     public Training create(String traineeUsername, String traineePassword, String trainerUsername,
-                           String trainingName, String trainingTypeName,
-                           LocalDate trainingDate, Integer durationMinutes) {
+                           String trainingName, LocalDate trainingDate, Integer durationMinutes) {
         Trainee trainee = authenticationService.authenticateTrainee(traineeUsername, traineePassword);
         Validations.requireText(trainerUsername, "Trainer username");
         Validations.requireText(trainingName, "Training name");
-        Validations.requireText(trainingTypeName, "Training type");
         Validations.requireNonNull(trainingDate, "Training date");
         Validations.requireNonNull(durationMinutes, "Training duration");
         if (durationMinutes <= 0) {
@@ -62,13 +52,11 @@ public class TrainingService {
 
         Trainer trainer = trainerRepository.findByUsername(trainerUsername)
                 .orElseThrow(() -> new NoSuchElementException("Trainer not found: " + trainerUsername));
-        TrainingType type = trainingTypeRepository.findByName(trainingTypeName)
-                .orElseThrow(() -> new NoSuchElementException("Training type not found: " + trainingTypeName));
 
         Training training = new Training();
         training.setTrainee(trainee);
         training.setTrainer(trainer);
-        training.setTrainingType(type);
+        training.setTrainingType(trainer.getSpecialization());
         training.setTrainingName(trainingName);
         training.setTrainingDate(trainingDate);
         training.setTrainingDuration(durationMinutes);

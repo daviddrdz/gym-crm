@@ -114,11 +114,10 @@ public class GymCrmFacade {
     // --- Trainings ---
 
     public Training createTraining(String traineeUsername, String traineePassword, String trainerUsername,
-                                   String trainingName, String trainingTypeName,
-                                   LocalDate trainingDate, Integer durationMinutes) {
+                                   String trainingName, LocalDate trainingDate, Integer durationMinutes) {
         log.debug("Facade: create training for trainee {}", traineeUsername);
         return trainingService.create(traineeUsername, traineePassword, trainerUsername,
-                trainingName, trainingTypeName, trainingDate, durationMinutes);
+                trainingName, trainingDate, durationMinutes);
     }
 
     public List<Training> findTraineeTrainings(String username, String password,

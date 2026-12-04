@@ -156,11 +156,11 @@ class GymCrmFacadeTest {
     void shouldDelegateCreateTraining() {
         LocalDate date = LocalDate.of(2026, 12, 1);
         Training expected = new Training();
-        when(trainingService.create(USERNAME, PASSWORD, "John.Smith", "Morning Run", "Fitness", date, 60))
+        when(trainingService.create(USERNAME, PASSWORD, "John.Smith", "Morning Run", date, 60))
                 .thenReturn(expected);
 
         assertSame(expected,
-                facade.createTraining(USERNAME, PASSWORD, "John.Smith", "Morning Run", "Fitness", date, 60));
+                facade.createTraining(USERNAME, PASSWORD, "John.Smith", "Morning Run", date, 60));
     }
 
     @Test

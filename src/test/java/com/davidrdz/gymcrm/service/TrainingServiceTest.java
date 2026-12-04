@@ -7,7 +7,6 @@ import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
-import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,7 +33,6 @@ class TrainingServiceTest {
 
     @Mock private TrainingRepository trainingRepository;
     @Mock private TrainerRepository trainerRepository;
-    @Mock private TrainingTypeRepository trainingTypeRepository;
     @Mock private AuthenticationService authenticationService;
 
     private TrainingService service;
@@ -44,7 +42,6 @@ class TrainingServiceTest {
         service = new TrainingService();
         service.setTrainingRepository(trainingRepository);
         service.setTrainerRepository(trainerRepository);
-        service.setTrainingTypeRepository(trainingTypeRepository);
         service.setAuthenticationService(authenticationService);
     }
 
@@ -55,12 +52,12 @@ class TrainingServiceTest {
         Trainee trainee = new Trainee();
         Trainer trainer = new Trainer();
         TrainingType fitness = type("Fitness");
+        trainer.setSpecialization(fitness);
         when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(trainee);
         when(trainerRepository.findByUsername(TRAINER)).thenReturn(Optional.of(trainer));
-        when(trainingTypeRepository.findByName("Fitness")).thenReturn(Optional.of(fitness));
         when(trainingRepository.save(any(Training.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Training created = service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", "Fitness", DATE, 60);
+        Training created = service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", DATE, 60);
 
         assertSame(trainee, created.getTrainee());
         assertSame(trainer, created.getTrainer());
@@ -76,7 +73,7 @@ class TrainingServiceTest {
         when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", "Fitness", DATE, duration));
+                () -> service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", DATE, duration));
         verifyNoInteractions(trainerRepository, trainingRepository);
     }
 
@@ -85,7 +82,7 @@ class TrainingServiceTest {
         when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(TRAINEE, PASSWORD, TRAINER, " ", "Fitness", DATE, 60));
+                () -> service.create(TRAINEE, PASSWORD, TRAINER, " ", DATE, 60));
         verifyNoInteractions(trainerRepository, trainingRepository);
     }
 
@@ -95,18 +92,7 @@ class TrainingServiceTest {
         when(trainerRepository.findByUsername("Ghost.Trainer")).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class,
-                () -> service.create(TRAINEE, PASSWORD, "Ghost.Trainer", "Morning Run", "Fitness", DATE, 60));
-        verifyNoInteractions(trainingRepository);
-    }
-
-    @Test
-    void shouldFailWhenTrainingTypeDoesNotExist() {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-        when(trainerRepository.findByUsername(TRAINER)).thenReturn(Optional.of(new Trainer()));
-        when(trainingTypeRepository.findByName("Boxing")).thenReturn(Optional.empty());
-
-        assertThrows(NoSuchElementException.class,
-                () -> service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", "Boxing", DATE, 60));
+                () -> service.create(TRAINEE, PASSWORD, "Ghost.Trainer", "Morning Run", DATE, 60));
         verifyNoInteractions(trainingRepository);
     }
 
@@ -116,8 +102,8 @@ class TrainingServiceTest {
                 .thenThrow(new InvalidCredentialsException("Invalid username or password"));
 
         assertThrows(InvalidCredentialsException.class,
-                () -> service.create(TRAINEE, "wrong", TRAINER, "Morning Run", "Fitness", DATE, 60));
-        verifyNoInteractions(trainerRepository, trainingTypeRepository, trainingRepository);
+                () -> service.create(TRAINEE, "wrong", TRAINER, "Morning Run", DATE, 60));
+        verifyNoInteractions(trainerRepository, trainingRepository);
     }
 
     // --- findTraineeTrainings ---
