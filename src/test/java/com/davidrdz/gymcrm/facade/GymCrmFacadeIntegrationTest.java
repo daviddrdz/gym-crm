@@ -12,7 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringJUnitConfig(AppConfig.class)
-@TestPropertySource(properties = "storage.init.file=classpath:data/test-data.json")
+@TestPropertySource(properties = {
+        "storage.init.file=classpath:data/test-data.json",
+        "db.url=jdbc:h2:mem:facade"
+})
 @DirtiesContext
 class GymCrmFacadeIntegrationTest {
     @Autowired
