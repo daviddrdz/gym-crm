@@ -1,40 +1,23 @@
 package com.davidrdz.gymcrm.service;
 
-import com.davidrdz.gymcrm.dao.TraineeDao;
-import com.davidrdz.gymcrm.dao.TrainerDao;
-import com.davidrdz.gymcrm.model.User;
+import com.davidrdz.gymcrm.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 @Component
 public class UsernameGenerator {
-    private TrainerDao trainerDao;
-    private TraineeDao traineeDao;
+    private UserRepository userRepository;
 
     @Autowired
-    public void setTrainerDao(TrainerDao trainerDao) {
-        this.trainerDao = trainerDao;
-    }
-
-    @Autowired
-    public void setTraineeDao(TraineeDao traineeDao) {
-        this.traineeDao = traineeDao;
+    public void setUserRepository(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     public String generate(String firstName, String lastName) {
         String base = firstName.strip() + "." + lastName.strip();
-        Set<String> taken = Stream.concat(
-                trainerDao.findAll().stream(),
-                traineeDao.findAll().stream())
-                .map(User::getUsername)
-                .collect(Collectors.toSet());
         String username = base;
         int serial = 1;
-        while (taken.contains(username)) {
+        while (userRepository.existsByUsername(username)) {
             username = base + serial++;
         }
         return username;

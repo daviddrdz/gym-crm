@@ -1,60 +1,50 @@
 package com.davidrdz.gymcrm.service;
 
-import com.davidrdz.gymcrm.dao.TraineeDao;
-import com.davidrdz.gymcrm.dao.TrainerDao;
-import com.davidrdz.gymcrm.model.Trainee;
-import com.davidrdz.gymcrm.model.Trainer;
+import com.davidrdz.gymcrm.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class UsernameGeneratorTest {
     @Mock
-    private TrainerDao trainerDao;
-    @Mock
-    private TraineeDao traineeDao;
+    private UserRepository userRepository;
 
     private UsernameGenerator generator;
 
     @BeforeEach
     void setUp() {
         generator = new UsernameGenerator();
-        generator.setTrainerDao(trainerDao);
-        generator.setTraineeDao(traineeDao);
+        generator.setUserRepository(userRepository);
     }
 
     @Test
-    void shouldUseFirstAndLastName() {
-        when(trainerDao.findAll()).thenReturn(List.of());
-        when(traineeDao.findAll()).thenReturn(List.of());
+    void shouldUseFirstAndLastNameWhenFree() {
         assertEquals("John.Smith", generator.generate("John", "Smith"));
+        verify(userRepository).existsByUsername("John.Smith");
     }
 
     @Test
-    void shouldAddSerialWhenTraineeHasUsername() {
-        Trainee trainee = new Trainee();
-        trainee.setUsername("John.Smith");
-        when(trainerDao.findAll()).thenReturn(List.of());
-        when(traineeDao.findAll()).thenReturn(List.of(trainee));
+    void shouldAddSerialWhenUsernameIsTaken() {
+        when(userRepository.existsByUsername("John.Smith")).thenReturn(true);
         assertEquals("John.Smith1", generator.generate("John", "Smith"));
     }
 
     @Test
-    void shouldCheckBothTrainersAndTrainees() {
-        Trainer trainer = new Trainer();
-        trainer.setUsername("John.Smith");
-        Trainee trainee = new Trainee();
-        trainee.setUsername("John.Smith1");
-        when(trainerDao.findAll()).thenReturn(List.of(trainer));
-        when(traineeDao.findAll()).thenReturn(List.of(trainee));
+    void shouldIncrementSerialUntilUsernameIsFree() {
+        when(userRepository.existsByUsername("John.Smith")).thenReturn(true);
+        when(userRepository.existsByUsername("John.Smith1")).thenReturn(true);
         assertEquals("John.Smith2", generator.generate("John", "Smith"));
+    }
+
+    @Test
+    void shouldStripSurroundingSpaces() {
+        assertEquals("John.Smith", generator.generate("  John ", " Smith  "));
     }
 }

@@ -1,6 +1,6 @@
 package com.davidrdz.gymcrm.facade;
 
-import com.davidrdz.gymcrm.model.Trainee;
+import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.model.Trainer;
 import com.davidrdz.gymcrm.model.Training;
 import com.davidrdz.gymcrm.model.TrainingType;
@@ -13,16 +13,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-import java.util.List;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class GymCrmFacadeTest {
+class GymCrmFacadeTest {
+    private static final String USERNAME = "Jane.Doe";
+    private static final String PASSWORD = "secret12345";
+
     @Mock
     private TrainerService trainerService;
     @Mock
@@ -72,7 +75,7 @@ public class GymCrmFacadeTest {
         assertEquals(1, facade.findAllTrainers().size());
     }
 
-    // --- Trainee -- 
+    // --- Trainees ---
 
     @Test
     void shouldDelegateCreateTrainee() {
@@ -84,34 +87,49 @@ public class GymCrmFacadeTest {
     }
 
     @Test
+    void shouldDelegateMatchTraineeCredentials() {
+        when(traineeService.matchCredentials(USERNAME, PASSWORD)).thenReturn(true);
+        assertTrue(facade.matchTraineeCredentials(USERNAME, PASSWORD));
+    }
+
+    @Test
+    void shouldDelegateFindTraineeByUsername() {
+        Trainee trainee = new Trainee();
+        when(traineeService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainee);
+        assertSame(trainee, facade.findTraineeByUsername(USERNAME, PASSWORD));
+    }
+
+    @Test
+    void shouldDelegateChangeTraineePassword() {
+        facade.changeTraineePassword(USERNAME, PASSWORD, "newPass123");
+        verify(traineeService).changePassword(USERNAME, PASSWORD, "newPass123");
+    }
+
+    @Test
     void shouldDelegateUpdateTrainee() {
-        Trainee trainee = new Trainee();
+        Trainee changes = new Trainee();
         Trainee expected = new Trainee();
-        when(traineeService.update(trainee)).thenReturn(expected);
-
-        assertSame(expected, facade.updateTrainee(trainee));
-        verify(traineeService).update(trainee);
+        when(traineeService.update(USERNAME, PASSWORD, changes)).thenReturn(expected);
+        assertSame(expected, facade.updateTrainee(USERNAME, PASSWORD, changes));
     }
 
     @Test
-    void shouldDelegateFindTrainee() {
-        Trainee trainee = new Trainee();
-        when(traineeService.findById(1L)).thenReturn(Optional.of(trainee));
-        assertSame(trainee, facade.findTrainee(1L).orElseThrow());
+    void shouldDelegateToggleTraineeActive() {
+        when(traineeService.toggleActive(USERNAME, PASSWORD)).thenReturn(false);
+        assertFalse(facade.toggleTraineeActive(USERNAME, PASSWORD));
     }
 
     @Test
-    void shouldDelegateFindAllTrainee() {
-        Trainee trainee = new Trainee();
-        when(traineeService.findAll()).thenReturn(List.of(trainee));
-        assertEquals(1, facade.findAllTrainees().size());
+    void shouldDelegateDeleteTrainee() {
+        facade.deleteTrainee(USERNAME, PASSWORD);
+        verify(traineeService).delete(USERNAME, PASSWORD);
     }
 
     @Test
-    void shouldDelegateDeletingTrainee() {
-        when(traineeService.delete(1L)).thenReturn(true);
-        assertTrue(facade.deleteTrainee(1L));
-        verify(traineeService).delete(1L);
+    void shouldDelegateUpdateTraineeTrainers() {
+        List<String> trainers = List.of("John.Smith", "Anna.Lee");
+        facade.updateTraineeTrainers(USERNAME, PASSWORD, trainers);
+        verify(traineeService).updateTrainers(USERNAME, PASSWORD, trainers);
     }
 
     // --- Training ---
@@ -144,5 +162,4 @@ public class GymCrmFacadeTest {
         when(trainingService.findAll()).thenReturn(List.of(training));
         assertEquals(1, facade.findAllTrainings().size());
     }
-
 }

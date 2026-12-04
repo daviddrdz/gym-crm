@@ -1,8 +1,9 @@
 package com.davidrdz.gymcrm;
 
 import com.davidrdz.gymcrm.config.AppConfig;
+import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
-import com.davidrdz.gymcrm.model.Trainee;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -16,13 +17,17 @@ public class GymCrmApplication {
 
             GymCrmFacade facade = context.getBean(GymCrmFacade.class);
 
+            User user = new User();
+            user.setFirstName("Jane");
+            user.setLastName("Doe");
             Trainee trainee = new Trainee();
-            trainee.setFirstName("Jane");
-            trainee.setLastName("Doe");
-            Trainee created = facade.createTrainee(trainee);
+            trainee.setUser(user);
 
-            log.info("Trainee created: {}", created);
-            log.info("Total of trainees: {}", facade.findAllTrainees().size());
+            Trainee created = facade.createTrainee(trainee);
+            String username = created.getUser().getUsername();
+            log.info("Trainee created with username {}", username);
+            log.info("Credentials match: {}",
+                    facade.matchTraineeCredentials(username, created.getUser().getPassword()));
         }
     }
 }

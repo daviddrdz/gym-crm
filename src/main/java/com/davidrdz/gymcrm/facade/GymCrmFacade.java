@@ -1,6 +1,6 @@
 package com.davidrdz.gymcrm.facade;
 
-import com.davidrdz.gymcrm.model.Trainee;
+import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.model.Trainer;
 import com.davidrdz.gymcrm.model.Training;
 import com.davidrdz.gymcrm.model.TrainingType;
@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,24 +62,40 @@ public class GymCrmFacade {
         return traineeService.create(trainee);
     }
 
-    public Trainee updateTrainee(Trainee trainee) {
-        log.debug("Facade: update trainee");
-        return traineeService.update(trainee);
+    public boolean matchTraineeCredentials(String username, String password) {
+        log.debug("Facade: match credentials of trainee {}", username);
+        return traineeService.matchCredentials(username, password);
     }
 
-    public Optional<Trainee> findTrainee(Long id) {
-        log.debug("Facade: find trainee {}", id);
-        return traineeService.findById(id);
+    public Trainee findTraineeByUsername(String username, String password) {
+        log.debug("Facade: find trainee {}", username);
+        return traineeService.findByUsername(username, password);
     }
 
-    public List<Trainee> findAllTrainees() {
-        log.debug("Facade: find all trainees");
-        return traineeService.findAll();
+    public void changeTraineePassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: change password of trainee {}", username);
+        traineeService.changePassword(username, oldPassword, newPassword);
     }
 
-    public boolean deleteTrainee(Long id) {
-        log.debug("Facade: delete trainee {}", id);
-        return traineeService.delete(id);
+    public Trainee updateTrainee(String username, String password, Trainee changes) {
+        log.debug("Facade: update trainee {}", username);
+        return traineeService.update(username, password, changes);
+    }
+
+    public boolean toggleTraineeActive(String username, String password) {
+        log.debug("Facade: toggle active status of trainee {}", username);
+        return traineeService.toggleActive(username, password);
+    }
+
+    public void deleteTrainee(String username, String password) {
+        log.debug("Facade: delete trainee {}", username);
+        traineeService.delete(username, password);
+    }
+
+    public void updateTraineeTrainers(String username, String password,
+                                      Collection<String> trainerUsernames) {
+        log.debug("Facade: update trainers of trainee {}", username);
+        traineeService.updateTrainers(username, password, trainerUsernames);
     }
 
     // --- Training ---
