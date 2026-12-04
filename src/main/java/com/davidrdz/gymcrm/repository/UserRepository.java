@@ -12,7 +12,7 @@ public class UserRepository {
         this.sessionFactory = sessionFactory;
     }
 
-    public Session session() {
+    private Session session() {
         return sessionFactory.getCurrentSession();
     }
 
