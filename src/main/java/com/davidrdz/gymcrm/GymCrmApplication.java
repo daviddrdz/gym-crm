@@ -1,16 +1,16 @@
 package com.davidrdz.gymcrm;
 
 import com.davidrdz.gymcrm.config.AppConfig;
-import com.davidrdz.gymcrm.entity.Trainee;
-import com.davidrdz.gymcrm.entity.User;
-import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.WebConfig;
+import com.davidrdz.gymcrm.web.filter.TransactionIdFilter;
+import jakarta.servlet.Filter;
 import org.apache.catalina.Context;
 import org.apache.catalina.Wrapper;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.tomcat.util.descriptor.web.FilterDef;
+import org.apache.tomcat.util.descriptor.web.FilterMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.DispatcherServlet;
 
@@ -29,6 +29,7 @@ public class GymCrmApplication {
         tomcat.getConnector();
 
         Context context = tomcat.addContext("", null);
+        registerFilter(context, "transactionIdFilter", new TransactionIdFilter());
 
         AnnotationConfigWebApplicationContext springContext = new AnnotationConfigWebApplicationContext();
         springContext.register(AppConfig.class, WebConfig.class);
@@ -40,5 +41,17 @@ public class GymCrmApplication {
         tomcat.start();
         log.info("Gym CRM API listening on http://localhost:{}", port);
         tomcat.getServer().await();
+    }
+
+    private static void registerFilter(Context context, String name, Filter filter) {
+        FilterDef definition = new FilterDef();
+        definition.setFilterName(name);
+        definition.setFilter(filter);
+        context.addFilterDef(definition);
+
+        FilterMap mapping = new FilterMap();
+        mapping.setFilterName(name);
+        mapping.addURLPattern("/*");
+        context.addFilterMap(mapping);
     }
 }
