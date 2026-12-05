@@ -4,9 +4,7 @@ import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
-import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
-import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,12 +25,11 @@ import static org.mockito.Mockito.*;
 class TrainingServiceTest {
     private static final String TRAINEE = "Jane.Doe";
     private static final String TRAINER = "John.Smith";
-    private static final String PASSWORD = "secret12345";
     private static final LocalDate DATE = LocalDate.of(2026, 1, 10);
 
     @Mock private TrainingRepository trainingRepository;
-    @Mock private TrainerRepository trainerRepository;
-    @Mock private AuthenticationService authenticationService;
+    @Mock private TraineeService traineeService;
+    @Mock private TrainerService trainerService;
 
     private TrainingService service;
 
@@ -41,23 +37,23 @@ class TrainingServiceTest {
     void setUp() {
         service = new TrainingService();
         service.setTrainingRepository(trainingRepository);
-        service.setTrainerRepository(trainerRepository);
-        service.setAuthenticationService(authenticationService);
+        service.setTraineeService(traineeService);
+        service.setTrainerService(trainerService);
     }
 
     // --- create ---
 
     @Test
-    void shouldCreateTraining() {
+    void shouldCreateTrainingWithTrainerSpecializationAsType() {
         Trainee trainee = new Trainee();
         Trainer trainer = new Trainer();
         TrainingType fitness = type("Fitness");
         trainer.setSpecialization(fitness);
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(trainee);
-        when(trainerRepository.findByUsername(TRAINER)).thenReturn(Optional.of(trainer));
+        when(traineeService.findByUsername(TRAINEE)).thenReturn(trainee);
+        when(trainerService.findByUsername(TRAINER)).thenReturn(trainer);
         when(trainingRepository.save(any(Training.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Training created = service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", DATE, 60);
+        Training created = service.create(TRAINEE, TRAINER, "Morning Run", DATE, 60);
 
         assertSame(trainee, created.getTrainee());
         assertSame(trainer, created.getTrainer());
@@ -70,40 +66,34 @@ class TrainingServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {0, -30})
     void shouldRejectNonPositiveDuration(int duration) {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(TRAINEE, PASSWORD, TRAINER, "Morning Run", DATE, duration));
-        verifyNoInteractions(trainerRepository, trainingRepository);
+                () -> service.create(TRAINEE, TRAINER, "Morning Run", DATE, duration));
+        verifyNoInteractions(traineeService, trainerService, trainingRepository);
     }
 
     @Test
     void shouldRejectBlankTrainingName() {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(TRAINEE, PASSWORD, TRAINER, " ", DATE, 60));
-        verifyNoInteractions(trainerRepository, trainingRepository);
+                () -> service.create(TRAINEE, TRAINER, " ", DATE, 60));
+        verifyNoInteractions(traineeService, trainerService, trainingRepository);
     }
 
     @Test
-    void shouldFailWhenTrainerDoesNotExist() {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-        when(trainerRepository.findByUsername("Ghost.Trainer")).thenReturn(Optional.empty());
-
+    void shouldNotCreateTrainingWhenTraineeDoesNotExist() {
+        when(traineeService.findByUsername("Ghost.Trainee"))
+                .thenThrow(new ResourceNotFoundException("Trainee not found: Ghost.Trainee"));
         assertThrows(ResourceNotFoundException.class,
-                () -> service.create(TRAINEE, PASSWORD, "Ghost.Trainer", "Morning Run", DATE, 60));
-        verifyNoInteractions(trainingRepository);
+                () -> service.create("Ghost.Trainee", TRAINER, "Morning Run", DATE, 60));
+        verifyNoInteractions(trainerService, trainingRepository);
     }
 
     @Test
-    void shouldNotCreateTrainingWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainee(TRAINEE, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.create(TRAINEE, "wrong", TRAINER, "Morning Run", DATE, 60));
-        verifyNoInteractions(trainerRepository, trainingRepository);
+    void shouldNotCreateTrainingWhenTrainerDoesNotExist() {
+        when(trainerService.findByUsername("Ghost.Trainer"))
+                .thenThrow(new ResourceNotFoundException("Trainer not found: Ghost.Trainer"));
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.create(TRAINEE, "Ghost.Trainer", "Morning Run", DATE, 60));
+        verifyNoInteractions(trainingRepository);
     }
 
     // --- findTraineeTrainings ---
@@ -113,37 +103,30 @@ class TrainingServiceTest {
         LocalDate from = LocalDate.of(2026, 1, 1);
         LocalDate to = LocalDate.of(2026, 2, 1);
         List<Training> expected = List.of(new Training());
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
         when(trainingRepository.findByTrainee(TRAINEE, from, to, "John", "Fitness")).thenReturn(expected);
-
-        assertSame(expected, service.findTraineeTrainings(TRAINEE, PASSWORD, from, to, "John", "Fitness"));
+        assertSame(expected, service.findTraineeTrainings(TRAINEE, from, to, "John", "Fitness"));
+        verify(traineeService).findByUsername(TRAINEE);
     }
 
     @Test
     void shouldTreatBlankFiltersAsAbsent() {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-
-        service.findTraineeTrainings(TRAINEE, PASSWORD, null, null, " ", "");
-
+        service.findTraineeTrainings(TRAINEE, null, null, " ", "");
         verify(trainingRepository).findByTrainee(TRAINEE, null, null, null, null);
     }
 
     @Test
     void shouldRejectInvertedDateRange() {
-        when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
-
         assertThrows(IllegalArgumentException.class, () -> service.findTraineeTrainings(
-                TRAINEE, PASSWORD, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 1, 1), null, null));
-        verifyNoInteractions(trainingRepository);
+                TRAINEE, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 1, 1), null, null));
+        verifyNoInteractions(traineeService, trainingRepository);
     }
 
     @Test
-    void shouldNotQueryTraineeTrainingsWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainee(TRAINEE, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.findTraineeTrainings(TRAINEE, "wrong", null, null, null, null));
+    void shouldNotQueryTraineeTrainingsWhenTraineeDoesNotExist() {
+        when(traineeService.findByUsername("Ghost.Trainee"))
+                .thenThrow(new ResourceNotFoundException("Trainee not found: Ghost.Trainee"));
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.findTraineeTrainings("Ghost.Trainee", null, null, null, null));
         verifyNoInteractions(trainingRepository);
     }
 
@@ -153,19 +136,17 @@ class TrainingServiceTest {
     void shouldDelegateTrainerTrainingsWithFilters() {
         LocalDate from = LocalDate.of(2026, 1, 1);
         List<Training> expected = List.of(new Training());
-        when(authenticationService.authenticateTrainer(TRAINER, PASSWORD)).thenReturn(new Trainer());
         when(trainingRepository.findByTrainer(TRAINER, from, null, "Jane")).thenReturn(expected);
-
-        assertSame(expected, service.findTrainerTrainings(TRAINER, PASSWORD, from, null, "Jane"));
+        assertSame(expected, service.findTrainerTrainings(TRAINER, from, null, "Jane"));
+        verify(trainerService).findByUsername(TRAINER);
     }
 
     @Test
-    void shouldNotQueryTrainerTrainingsWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainer(TRAINER, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.findTrainerTrainings(TRAINER, "wrong", null, null, null));
+    void shouldNotQueryTrainerTrainingsWhenTrainerDoesNotExist() {
+        when(trainerService.findByUsername("Ghost.Trainer"))
+                .thenThrow(new ResourceNotFoundException("Trainer not found: Ghost.Trainer"));
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.findTrainerTrainings("Ghost.Trainer", null, null, null));
         verifyNoInteractions(trainingRepository);
     }
 

@@ -150,28 +150,25 @@ class GymCrmFacadeTest {
     void shouldDelegateCreateTraining() {
         LocalDate date = LocalDate.of(2026, 12, 1);
         Training expected = new Training();
-        when(trainingService.create(USERNAME, PASSWORD, "John.Smith", "Morning Run", date, 60))
+        when(trainingService.create(USERNAME, "John.Smith", "Morning Run", date, 60))
                 .thenReturn(expected);
-
         assertSame(expected,
-                facade.createTraining(USERNAME, PASSWORD, "John.Smith", "Morning Run", date, 60));
+                facade.createTraining(USERNAME, "John.Smith", "Morning Run", date, 60));
     }
 
     @Test
     void shouldDelegateFindTraineeTrainings() {
         List<Training> expected = List.of(new Training());
-        when(trainingService.findTraineeTrainings(USERNAME, PASSWORD, null, null, "John", null))
+        when(trainingService.findTraineeTrainings(USERNAME, null, null, "John", null))
                 .thenReturn(expected);
-
-        assertSame(expected, facade.findTraineeTrainings(USERNAME, PASSWORD, null, null, "John", null));
+        assertSame(expected, facade.findTraineeTrainings(USERNAME, null, null, "John", null));
     }
 
     @Test
     void shouldDelegateFindTrainerTrainings() {
         List<Training> expected = List.of(new Training());
-        when(trainingService.findTrainerTrainings(USERNAME, PASSWORD, null, null, "Jane"))
+        when(trainingService.findTrainerTrainings(USERNAME, null, null, "Jane"))
                 .thenReturn(expected);
-
-        assertSame(expected, facade.findTrainerTrainings(USERNAME, PASSWORD, null, null, "Jane"));
+        assertSame(expected, facade.findTrainerTrainings(USERNAME, null, null, "Jane"));
     }
 }

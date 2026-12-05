@@ -113,23 +113,21 @@ public class GymCrmFacade {
 
     // --- Trainings ---
 
-    public Training createTraining(String traineeUsername, String traineePassword, String trainerUsername,
-                                   String trainingName, LocalDate trainingDate, Integer durationMinutes) {
+    public Training createTraining(String traineeUsername, String trainerUsername, String trainingName,
+                                   LocalDate trainingDate, Integer durationMinutes) {
         log.debug("Facade: create training for trainee {}", traineeUsername);
-        return trainingService.create(traineeUsername, traineePassword, trainerUsername,
-                trainingName, trainingDate, durationMinutes);
+        return trainingService.create(traineeUsername, trainerUsername, trainingName, trainingDate, durationMinutes);
     }
 
-    public List<Training> findTraineeTrainings(String username, String password,
-                                               LocalDate from, LocalDate to,
+    public List<Training> findTraineeTrainings(String username, LocalDate from, LocalDate to,
                                                String trainerName, String trainingTypeName) {
         log.debug("Facade: find trainings of trainee {}", username);
-        return trainingService.findTraineeTrainings(username, password, from, to, trainerName, trainingTypeName);
+        return trainingService.findTraineeTrainings(username, from, to, trainerName, trainingTypeName);
     }
 
-    public List<Training> findTrainerTrainings(String username, String password,
-                                               LocalDate from, LocalDate to, String traineeName) {
+    public List<Training> findTrainerTrainings(String username, LocalDate from, LocalDate to,
+                                               String traineeName) {
         log.debug("Facade: find trainings of trainer {}", username);
-        return trainingService.findTrainerTrainings(username, password, from, to, traineeName);
+        return trainingService.findTrainerTrainings(username, from, to, traineeName);
     }
 }

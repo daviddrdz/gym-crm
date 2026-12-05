@@ -20,8 +20,8 @@ public class TrainingService {
     private static final Logger log = LoggerFactory.getLogger(TrainingService.class);
 
     private TrainingRepository trainingRepository;
-    private TrainerRepository trainerRepository;
-    private AuthenticationService authenticationService;
+    private TraineeService traineeService;
+    private TrainerService trainerService;
 
     @Autowired
     public void setTrainingRepository(TrainingRepository trainingRepository) {
@@ -29,19 +29,18 @@ public class TrainingService {
     }
 
     @Autowired
-    public void setTrainerRepository(TrainerRepository trainerRepository) {
-        this.trainerRepository = trainerRepository;
+    public void setTraineeService(TraineeService traineeService) {
+        this.traineeService = traineeService;
     }
 
     @Autowired
-    public void setAuthenticationService(AuthenticationService authenticationService) {
-        this.authenticationService = authenticationService;
+    public void setTrainerService(TrainerService trainerService) {
+        this.trainerService = trainerService;
     }
 
     @Transactional
-    public Training create(String traineeUsername, String traineePassword, String trainerUsername,
+    public Training create(String traineeUsername, String trainerUsername,
                            String trainingName, LocalDate trainingDate, Integer durationMinutes) {
-        Trainee trainee = authenticationService.authenticateTrainee(traineeUsername, traineePassword);
         Validations.requireText(trainerUsername, "Trainer username");
         Validations.requireText(trainingName, "Training name");
         Validations.requireNonNull(trainingDate, "Training date");
@@ -50,8 +49,8 @@ public class TrainingService {
             throw new IllegalArgumentException("Training duration must be positive");
         }
 
-        Trainer trainer = trainerRepository.findByUsername(trainerUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + trainerUsername));
+        Trainee trainee = traineeService.findByUsername(traineeUsername);
+        Trainer trainer = trainerService.findByUsername(trainerUsername);
 
         Training training = new Training();
         training.setTrainee(trainee);
@@ -68,20 +67,19 @@ public class TrainingService {
     }
 
     @Transactional(readOnly = true)
-    public List<Training> findTraineeTrainings(String username, String password,
-                                               LocalDate from, LocalDate to,
+    public List<Training> findTraineeTrainings(String username, LocalDate from, LocalDate to,
                                                String trainerName, String trainingTypeName) {
-        authenticationService.authenticateTrainee(username, password);
         validateDateRange(from, to);
+        traineeService.findByUsername(username);
         return trainingRepository.findByTrainee(username, from, to,
                 blankToNull(trainerName), blankToNull(trainingTypeName));
     }
 
     @Transactional(readOnly = true)
-    public List<Training> findTrainerTrainings(String username, String password,
-                                               LocalDate from, LocalDate to, String traineeName) {
-        authenticationService.authenticateTrainer(username, password);
+    public List<Training> findTrainerTrainings(String username, LocalDate from, LocalDate to,
+                                               String traineeName) {
         validateDateRange(from, to);
+        trainerService.findByUsername(username);
         return trainingRepository.findByTrainer(username, from, to, blankToNull(traineeName));
     }
 
