@@ -85,30 +85,29 @@ public class GymCrmFacade {
         return traineeService.matchCredentials(username, password);
     }
 
-    public Trainee findTraineeByUsername(String username, String password) {
+    public Trainee findTraineeByUsername(String username) {
         log.debug("Facade: find trainee {}", username);
-        return traineeService.findByUsername(username, password);
+        return traineeService.findByUsername(username);
     }
 
-    public Trainee updateTrainee(String username, String password, Trainee changes) {
+    public Trainee updateTrainee(String username, Trainee changes) {
         log.debug("Facade: update trainee {}", username);
-        return traineeService.update(username, password, changes);
+        return traineeService.update(username, changes);
     }
 
-    public void changeTraineeStatus(String username, String password, boolean active) {
+    public void changeTraineeStatus(String username, boolean active) {
         log.debug("Facade: change status of trainee {} to {}", username, active);
-        traineeService.changeStatus(username, password, active);
+        traineeService.changeStatus(username, active);
     }
 
-    public void deleteTrainee(String username, String password) {
+    public void deleteTrainee(String username) {
         log.debug("Facade: delete trainee {}", username);
-        traineeService.delete(username, password);
+        traineeService.delete(username);
     }
 
-    public void updateTraineeTrainers(String username, String password,
-                                      Collection<String> trainerUsernames) {
+    public void updateTraineeTrainers(String username, Collection<String> trainerUsernames) {
         log.debug("Facade: update trainers of trainee {}", username);
-        traineeService.updateTrainers(username, password, trainerUsernames);
+        traineeService.updateTrainers(username, trainerUsernames);
     }
 
 

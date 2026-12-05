@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -112,11 +113,10 @@ class TraineeServiceTest {
     // --- findByUsername ---
 
     @Test
-    void shouldReturnAuthenticatedTrainee() {
+    void shouldReturnTrainee() {
         Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-
-        assertSame(trainee, service.findByUsername(USERNAME, PASSWORD));
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        assertSame(trainee, service.findByUsername(USERNAME));
     }
 
     // --- update ---
@@ -124,13 +124,13 @@ class TraineeServiceTest {
     @Test
     void shouldUpdateProfileFields() {
         Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         Trainee changes = newTrainee("Janet", "Smith");
         changes.setAddress("Main St 1");
         changes.setDateOfBirth(LocalDate.of(1995, 5, 20));
         changes.getUser().setActive(false);
 
-        Trainee updated = service.update(USERNAME, PASSWORD, changes);
+        Trainee updated = service.update(USERNAME, changes);
 
         assertEquals("Janet", updated.getUser().getFirstName());
         assertEquals("Smith", updated.getUser().getLastName());
@@ -143,23 +143,20 @@ class TraineeServiceTest {
 
     @Test
     void shouldRejectBlankFirstNameOnUpdate() {
-        Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-
         assertThrows(IllegalArgumentException.class,
-                () -> service.update(USERNAME, PASSWORD, newTrainee("", "Doe")));
-        assertEquals("Jane", trainee.getUser().getFirstName());
+                () -> service.update(USERNAME, newTrainee("", "Doe")));
+        verifyNoInteractions(traineeRepository);
     }
 
     @Test
     void shouldKeepStatusWhenUpdateSendsSameValueTwice() {
         Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         Trainee changes = newTrainee("Jane", "Doe");
         changes.getUser().setActive(true);
 
-        service.update(USERNAME, PASSWORD, changes);
-        Trainee updated = service.update(USERNAME, PASSWORD, changes);
+        service.update(USERNAME, changes);
+        Trainee updated = service.update(USERNAME, changes);
 
         assertTrue(updated.getUser().isActive());
     }
@@ -169,39 +166,34 @@ class TraineeServiceTest {
     @Test
     void shouldDelegateStatusChangeToUserStatusService() {
         Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-        service.changeStatus(USERNAME, PASSWORD, false);
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        service.changeStatus(USERNAME, false);
         verify(userStatusService).changeStatus(trainee.getUser(), false);
     }
 
     @Test
-    void shouldNotChangeStatusWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainee(USERNAME, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.changeStatus(USERNAME, "wrong", false));
+    void shouldNotChangeStatusWhenTraineeDoesNotExist() {
+        when(traineeRepository.findByUsername("Ghost.Trainee")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.changeStatus("Ghost.Trainee", false));
         verifyNoInteractions(userStatusService);
     }
 
     // --- delete ---
 
     @Test
-    void shouldDeleteAuthenticatedTrainee() {
+    void shouldDeleteTrainee() {
         Trainee trainee = existingTrainee();
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
-
-        service.delete(USERNAME, PASSWORD);
-
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        service.delete(USERNAME);
         verify(traineeRepository).delete(trainee);
     }
 
     @Test
-    void shouldNotDeleteWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainee(USERNAME, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class, () -> service.delete(USERNAME, "wrong"));
-        verifyNoInteractions(traineeRepository);
+    void shouldNotDeleteWhenTraineeDoesNotExist() {
+        when(traineeRepository.findByUsername("Ghost.Trainee")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.delete("Ghost.Trainee"));
+        verify(traineeRepository, never()).delete(any());
     }
 
     // --- updateTrainers ---
@@ -211,10 +203,10 @@ class TraineeServiceTest {
         Trainee trainee = existingTrainee();
         trainee.getTrainers().add(newTrainer("Old.Trainer"));
         Trainer john = newTrainer("John.Smith");
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(john));
 
-        service.updateTrainers(USERNAME, PASSWORD, List.of("John.Smith"));
+        service.updateTrainers(USERNAME, List.of("John.Smith"));
 
         assertEquals(Set.of(john), trainee.getTrainers());
     }
@@ -224,12 +216,12 @@ class TraineeServiceTest {
         Trainee trainee = existingTrainee();
         Trainer old = newTrainer("Old.Trainer");
         trainee.getTrainers().add(old);
-        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith", "Ghost.Trainer")))
                 .thenReturn(List.of(newTrainer("John.Smith")));
 
         ResourceNotFoundException e = assertThrows(ResourceNotFoundException.class,
-                () -> service.updateTrainers(USERNAME, PASSWORD, List.of("John.Smith", "Ghost.Trainer")));
+                () -> service.updateTrainers(USERNAME, List.of("John.Smith", "Ghost.Trainer")));
 
         assertTrue(e.getMessage().contains("Ghost.Trainer"));
         assertEquals(Set.of(old), trainee.getTrainers());

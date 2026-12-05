@@ -113,35 +113,35 @@ class GymCrmFacadeTest {
     @Test
     void shouldDelegateFindTraineeByUsername() {
         Trainee trainee = new Trainee();
-        when(traineeService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainee);
-        assertSame(trainee, facade.findTraineeByUsername(USERNAME, PASSWORD));
+        when(traineeService.findByUsername(USERNAME)).thenReturn(trainee);
+        assertSame(trainee, facade.findTraineeByUsername(USERNAME));
     }
 
     @Test
     void shouldDelegateUpdateTrainee() {
         Trainee changes = new Trainee();
         Trainee expected = new Trainee();
-        when(traineeService.update(USERNAME, PASSWORD, changes)).thenReturn(expected);
-        assertSame(expected, facade.updateTrainee(USERNAME, PASSWORD, changes));
+        when(traineeService.update(USERNAME, changes)).thenReturn(expected);
+        assertSame(expected, facade.updateTrainee(USERNAME, changes));
     }
 
     @Test
     void shouldDelegateChangeTraineeStatus() {
-        facade.changeTraineeStatus(USERNAME, PASSWORD, true);
-        verify(traineeService).changeStatus(USERNAME, PASSWORD, true);
+        facade.changeTraineeStatus(USERNAME, true);
+        verify(traineeService).changeStatus(USERNAME, true);
     }
 
     @Test
     void shouldDelegateDeleteTrainee() {
-        facade.deleteTrainee(USERNAME, PASSWORD);
-        verify(traineeService).delete(USERNAME, PASSWORD);
+        facade.deleteTrainee(USERNAME);
+        verify(traineeService).delete(USERNAME);
     }
 
     @Test
     void shouldDelegateUpdateTraineeTrainers() {
         List<String> trainers = List.of("John.Smith", "Anna.Lee");
-        facade.updateTraineeTrainers(USERNAME, PASSWORD, trainers);
-        verify(traineeService).updateTrainers(USERNAME, PASSWORD, trainers);
+        facade.updateTraineeTrainers(USERNAME, trainers);
+        verify(traineeService).updateTrainers(USERNAME, trainers);
     }
 
     // --- Trainings ---

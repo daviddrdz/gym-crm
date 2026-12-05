@@ -45,24 +45,24 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.matchTraineeCredentials(username, "newPass123"));
         assertFalse(facade.matchTraineeCredentials(username, password));
 
-        facade.changeTraineeStatus(username, "newPass123", false);
-        assertFalse(facade.findTraineeByUsername(username, "newPass123").getUser().isActive());
+        facade.changeTraineeStatus(username, false);
+        assertFalse(facade.findTraineeByUsername(username).getUser().isActive());
         assertThrows(ConflictException.class,
-                () -> facade.changeTraineeStatus(username, "newPass123", false));
-        facade.changeTraineeStatus(username, "newPass123", true);
-        assertTrue(facade.findTraineeByUsername(username, "newPass123").getUser().isActive());
+                () -> facade.changeTraineeStatus(username, false));
+        facade.changeTraineeStatus(username, true);
+        assertTrue(facade.findTraineeByUsername(username).getUser().isActive());
 
         Trainee changes = newTrainee("Michael", "Ross");
         changes.setAddress("Main St 1");
         changes.getUser().setActive(true);
-        facade.updateTrainee(username, "newPass123", changes);
+        facade.updateTrainee(username, changes);
 
-        Trainee reloaded = facade.findTraineeByUsername(username, "newPass123");
+        Trainee reloaded = facade.findTraineeByUsername(username);
         assertEquals("Michael", reloaded.getUser().getFirstName());
         assertEquals("Main St 1", reloaded.getAddress());
         assertEquals(username, reloaded.getUser().getUsername());
 
-        facade.deleteTrainee(username, "newPass123");
+        facade.deleteTrainee(username);
         assertFalse(facade.matchTraineeCredentials(username, "newPass123"));
     }
 
@@ -102,7 +102,7 @@ class GymCrmFacadeIntegrationTest {
         String inactive = inactiveTrainer.getUser().getUsername();
         facade.changeTrainerStatus(inactive, inactiveTrainer.getUser().getPassword(), false);
 
-        facade.updateTraineeTrainers(traineeUsername, traineePassword, List.of(assigned));
+        facade.updateTraineeTrainers(traineeUsername, List.of(assigned));
 
         List<String> unassigned = facade.findUnassignedTrainers(traineeUsername, traineePassword)
                 .stream().map(t -> t.getUser().getUsername()).toList();
@@ -164,7 +164,7 @@ class GymCrmFacadeIntegrationTest {
                 .stream().map(Training::getTrainingName).toList();
         assertEquals(List.of("Evening Yoga"), forYogaTrainer);
 
-        facade.deleteTrainee(traineeUsername, traineePassword);
+        facade.deleteTrainee(traineeUsername);
         assertTrue(facade.findTrainerTrainings(fitnessUsername, fitnessPassword, null, null, null).isEmpty());
         assertTrue(facade.findTrainerTrainings(yogaUsername, yogaPassword, null, null, null).isEmpty());
     }

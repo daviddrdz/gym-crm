@@ -81,14 +81,14 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public Trainee findByUsername(String username, String password) {
-        return authenticationService.authenticateTrainee(username, password);
+    public Trainee findByUsername(String username) {
+        return getTrainee(username);
     }
 
     @Transactional
-    public Trainee update(String username, String password, Trainee changes) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, password);
+    public Trainee update(String username, Trainee changes) {
         validateProfile(changes);
+        Trainee trainee = getTrainee(username);
         User user = trainee.getUser();
         user.setFirstName(changes.getUser().getFirstName());
         user.setLastName(changes.getUser().getLastName());
@@ -100,17 +100,15 @@ public class TraineeService {
     }
 
     @Transactional
-    public void delete(String username, String password) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, password);
-        traineeRepository.delete(trainee);
+    public void delete(String username) {
+        traineeRepository.delete(getTrainee(username));
         log.info("Trainee profile deleted for {}", username);
     }
 
     @Transactional
-    public void updateTrainers(String username, String password,
-                               Collection<String> trainerUsernames) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, password);
+    public void updateTrainers(String username, Collection<String> trainerUsernames) {
         Validations.requireNonNull(trainerUsernames, "Trainer usernames");
+        Trainee trainee = getTrainee(username);
 
         Set<String> requested = new HashSet<>(trainerUsernames);
         List<Trainer> found = trainerRepository.findByUsernames(requested);
@@ -130,9 +128,8 @@ public class TraineeService {
     }
 
     @Transactional
-    public void changeStatus(String username, String password, boolean active) {
-        Trainee trainee = authenticationService.authenticateTrainee(username, password);
-        userStatusService.changeStatus(trainee.getUser(), active);
+    public void changeStatus(String username, boolean active) {
+        userStatusService.changeStatus(getTrainee(username).getUser(), active);
     }
 
     private void ensureNotRegisteredAsTrainer(User user) {
@@ -153,5 +150,11 @@ public class TraineeService {
         if (trainee.getId() != null) {
             throw new IllegalArgumentException("A new trainee must not have an ID");
         }
+    }
+
+    private Trainee getTrainee(String username) {
+        Validations.requireText(username, "Username");
+        return traineeRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Trainee not found: " + username));
     }
 }
