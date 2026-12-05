@@ -2,6 +2,7 @@ package com.davidrdz.gymcrm;
 
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.web.WebConfig;
+import com.davidrdz.gymcrm.web.filter.RequestLoggingFilter;
 import com.davidrdz.gymcrm.web.filter.TransactionIdFilter;
 import jakarta.servlet.Filter;
 import org.apache.catalina.Context;
@@ -30,6 +31,7 @@ public class GymCrmApplication {
 
         Context context = tomcat.addContext("", null);
         registerFilter(context, "transactionIdFilter", new TransactionIdFilter());
+        registerFilter(context, "requestLoggingFilter", new RequestLoggingFilter());
 
         AnnotationConfigWebApplicationContext springContext = new AnnotationConfigWebApplicationContext();
         springContext.register(AppConfig.class, WebConfig.class);
