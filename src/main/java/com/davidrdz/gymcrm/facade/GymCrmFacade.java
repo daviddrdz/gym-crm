@@ -3,10 +3,12 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.service.AuthenticationService;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
+import com.davidrdz.gymcrm.service.TrainingTypeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,14 +26,17 @@ public class GymCrmFacade {
     private final TrainerService trainerService;
     private final TraineeService traineeService;
     private final TrainingService trainingService;
+    private final TrainingTypeService trainingTypeService;
 
     @Autowired
     public GymCrmFacade(AuthenticationService authenticationService, TrainerService trainerService,
-                        TraineeService traineeService, TrainingService trainingService) {
+                        TraineeService traineeService, TrainingService trainingService,
+                        TrainingTypeService trainingTypeService) {
         this.authenticationService = authenticationService;
         this.trainerService = trainerService;
         this.traineeService = traineeService;
         this.trainingService = trainingService;
+        this.trainingTypeService = trainingTypeService;
     }
 
     // --- Users ---
@@ -44,6 +49,13 @@ public class GymCrmFacade {
     public void login(String username, String password) {
         log.debug("Facade: login of user {}", username);
         authenticationService.authenticate(username, password);
+    }
+
+    // --- Training types ---
+
+    public List<TrainingType> findAllTrainingTypes() {
+        log.debug("Facade: find all training types");
+        return trainingTypeService.findAll();
     }
 
     // --- Trainers ---

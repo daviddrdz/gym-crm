@@ -29,7 +29,8 @@ public class TrainingTypeRepository {
     }
 
     public List<TrainingType> findAll() {
-        return session().
-                createQuery("from TrainingType", TrainingType.class).getResultList();
+        return session()
+                .createQuery("from TrainingType t order by t.id", TrainingType.class)
+                .getResultList();
     }
 }

@@ -3,11 +3,13 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.service.AuthenticationService;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
+import com.davidrdz.gymcrm.service.TrainingTypeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,12 +32,14 @@ class GymCrmFacadeTest {
     @Mock private TrainerService trainerService;
     @Mock private TraineeService traineeService;
     @Mock private TrainingService trainingService;
+    @Mock private TrainingTypeService trainingTypeService;
 
     private GymCrmFacade facade;
 
     @BeforeEach
     void setUp() {
-        facade = new GymCrmFacade(authenticationService, trainerService, traineeService, trainingService);
+        facade = new GymCrmFacade(authenticationService, trainerService, traineeService,
+                trainingService, trainingTypeService);
     }
 
     // --- Users ---
@@ -57,6 +61,16 @@ class GymCrmFacadeTest {
         when(authenticationService.authenticate(USERNAME, "wrong"))
                 .thenThrow(new InvalidCredentialsException("Invalid username or password"));
         assertThrows(InvalidCredentialsException.class, () -> facade.login(USERNAME, "wrong"));
+    }
+
+    // --- Training types ---
+
+    @Test
+    void shouldDelegateFindAllTrainingTypes() {
+        List<TrainingType> expected = List.of(new TrainingType());
+        when(trainingTypeService.findAll()).thenReturn(expected);
+
+        assertSame(expected, facade.findAllTrainingTypes());
     }
 
     // --- Trainers ---
