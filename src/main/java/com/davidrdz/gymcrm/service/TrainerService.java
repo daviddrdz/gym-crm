@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
@@ -130,7 +131,7 @@ public class TrainerService {
         Validations.requireNonNull(trainer.getSpecialization(), "Specialization");
         Validations.requireText(trainer.getSpecialization().getTrainingTypeName(), "Specialization");
         if (trainer.getId() != null) {
-            throw new IllegalArgumentException("A new trainer must not have an ID");
+            throw new ValidationException("A new trainer must not have an ID");
         }
     }
 

@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import org.slf4j.Logger;
@@ -136,7 +137,7 @@ public class TraineeService {
     private void validateNew(Trainee trainee) {
         validateProfile(trainee);
         if (trainee.getId() != null) {
-            throw new IllegalArgumentException("A new trainee must not have an ID");
+            throw new ValidationException("A new trainee must not have an ID");
         }
     }
 

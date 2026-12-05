@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +46,7 @@ public class TrainingService {
         Validations.requireNonNull(trainingDate, "Training date");
         Validations.requireNonNull(durationMinutes, "Training duration");
         if (durationMinutes <= 0) {
-            throw new IllegalArgumentException("Training duration must be positive");
+            throw new ValidationException("Training duration must be positive");
         }
 
         Trainee trainee = traineeService.findByUsername(traineeUsername);
@@ -84,7 +85,7 @@ public class TrainingService {
 
     private static void validateDateRange(LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
-            throw new IllegalArgumentException("'from' date must not be after 'to' date");
+            throw new ValidationException("'from' date must not be after 'to' date");
         }
     }
 
