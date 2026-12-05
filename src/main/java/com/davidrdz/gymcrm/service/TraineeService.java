@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import org.slf4j.Logger;
@@ -120,7 +121,7 @@ public class TraineeService {
         Set<String> missing = new TreeSet<>(requested);
         missing.removeAll(foundUsernames);
         if (!missing.isEmpty()) {
-            throw new NoSuchElementException("Trainers not found: " + missing);
+            throw new ResourceNotFoundException("Trainers not found: " + missing);
         }
 
         trainee.getTrainers().clear();

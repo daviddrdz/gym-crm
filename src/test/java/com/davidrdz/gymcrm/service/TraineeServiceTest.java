@@ -5,9 +5,9 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
-import org.checkerframework.checker.units.qual.A;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -229,7 +228,7 @@ class TraineeServiceTest {
         when(trainerRepository.findByUsernames(Set.of("John.Smith", "Ghost.Trainer")))
                 .thenReturn(List.of(newTrainer("John.Smith")));
 
-        NoSuchElementException e = assertThrows(NoSuchElementException.class,
+        ResourceNotFoundException e = assertThrows(ResourceNotFoundException.class,
                 () -> service.updateTrainers(USERNAME, PASSWORD, List.of("John.Smith", "Ghost.Trainer")));
 
         assertTrue(e.getMessage().contains("Ghost.Trainer"));

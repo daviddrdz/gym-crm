@@ -6,6 +6,7 @@ import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
@@ -16,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,7 +72,7 @@ class TrainerServiceTest {
     void shouldRejectUnknownSpecializationOnCreate() {
         when(trainingTypeRepository.findByName("Boxing")).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class,
+        assertThrows(ResourceNotFoundException.class,
                 () -> service.create(newTrainer("John", "Smith", "Boxing")));
         verifyNoInteractions(trainerRepository);
     }

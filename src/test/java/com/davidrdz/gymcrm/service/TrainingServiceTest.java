@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -91,7 +91,7 @@ class TrainingServiceTest {
         when(authenticationService.authenticateTrainee(TRAINEE, PASSWORD)).thenReturn(new Trainee());
         when(trainerRepository.findByUsername("Ghost.Trainer")).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class,
+        assertThrows(ResourceNotFoundException.class,
                 () -> service.create(TRAINEE, PASSWORD, "Ghost.Trainer", "Morning Run", DATE, 60));
         verifyNoInteractions(trainingRepository);
     }

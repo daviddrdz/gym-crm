@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
 import org.slf4j.Logger;
@@ -13,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class TrainingService {
@@ -51,7 +51,7 @@ public class TrainingService {
         }
 
         Trainer trainer = trainerRepository.findByUsername(trainerUsername)
-                .orElseThrow(() -> new NoSuchElementException("Trainer not found: " + trainerUsername));
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + trainerUsername));
 
         Training training = new Training();
         training.setTrainee(trainee);

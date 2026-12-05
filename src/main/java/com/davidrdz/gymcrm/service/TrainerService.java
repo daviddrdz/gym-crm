@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class TrainerService {
@@ -129,7 +129,7 @@ public class TrainerService {
     private TrainingType resolveSpecialization(TrainingType specialization) {
         String name = specialization.getTrainingTypeName();
         return trainingTypeRepository.findByName(name)
-                .orElseThrow(() -> new NoSuchElementException("Training type not found: " + name));
+                .orElseThrow(() -> new ResourceNotFoundException("Training type not found: " + name));
     }
 
     private void validateProfile(Trainer trainer) {
