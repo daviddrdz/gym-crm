@@ -90,14 +90,14 @@ public class TrainerService {
     }
 
     @Transactional(readOnly = true)
-    public Trainer findByUsername(String username, String password) {
-        return authenticationService.authenticateTrainer(username, password);
+    public Trainer findByUsername(String username) {
+        return getTrainer(username);
     }
 
     @Transactional
-    public Trainer update(String username, String password, Trainer changes) {
-        Trainer trainer = authenticationService.authenticateTrainer(username, password);
+    public Trainer update(String username, Trainer changes) {
         validateProfile(changes);
+        Trainer trainer = getTrainer(username);
 
         User user = trainer.getUser();
         user.setFirstName(changes.getUser().getFirstName());
@@ -109,15 +109,17 @@ public class TrainerService {
     }
 
     @Transactional(readOnly = true)
-    public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
-        authenticationService.authenticateTrainee(traineeUsername, traineePassword);
+    public List<Trainer> findUnassignedTrainers(String traineeUsername) {
+        Validations.requireText(traineeUsername, "Trainee username");
+        if (traineeRepository.findByUsername(traineeUsername).isEmpty()) {
+            throw new ResourceNotFoundException("Trainee not found: " + traineeUsername);
+        }
         return trainerRepository.findActiveNotAssignedToTrainee(traineeUsername);
     }
 
     @Transactional
-    public void changeStatus(String username, String password, boolean active) {
-        Trainer trainer = authenticationService.authenticateTrainer(username, password);
-        userStatusService.changeStatus(trainer.getUser(), active);
+    public void changeStatus(String username, boolean active) {
+        userStatusService.changeStatus(getTrainer(username).getUser(), active);
     }
 
     private void ensureNotRegisteredAsTrainee(User user) {
@@ -146,5 +148,11 @@ public class TrainerService {
         if (trainer.getId() != null) {
             throw new IllegalArgumentException("A new trainer must not have an ID");
         }
+    }
+
+    private Trainer getTrainer(String username) {
+        Validations.requireText(username, "Username");
+        return trainerRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + username));
     }
 }

@@ -77,13 +77,13 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.matchTrainerCredentials(username, password));
 
         facade.changePassword(username, password, "newPass123");
-        facade.changeTrainerStatus(username, "newPass123", false);
+        facade.changeTrainerStatus(username, false);
 
         Trainer changes = newTrainer("Paul", "Walker", "Yoga");
         changes.getUser().setActive(true);
-        facade.updateTrainer(username, "newPass123", changes);
+        facade.updateTrainer(username, changes);
 
-        Trainer reloaded = facade.findTrainerByUsername(username, "newPass123");
+        Trainer reloaded = facade.findTrainerByUsername(username);
         assertEquals("Fitness", reloaded.getSpecialization().getTrainingTypeName());
         assertTrue(reloaded.getUser().isActive());
     }
@@ -92,7 +92,6 @@ class GymCrmFacadeIntegrationTest {
     void shouldListOnlyTrainersNotAssignedToTrainee() {
         Trainee trainee = facade.createTrainee(newTrainee("Rachel", "Zane"));
         String traineeUsername = trainee.getUser().getUsername();
-        String traineePassword = trainee.getUser().getPassword();
         String assigned = facade.createTrainer(newTrainer("Harvey", "Specter", "Fitness"))
                 .getUser().getUsername();
         String free = facade.createTrainer(newTrainer("Louis", "Litt", "Yoga"))
@@ -100,11 +99,11 @@ class GymCrmFacadeIntegrationTest {
 
         Trainer inactiveTrainer = facade.createTrainer(newTrainer("Jessica", "Pearson", "Zumba"));
         String inactive = inactiveTrainer.getUser().getUsername();
-        facade.changeTrainerStatus(inactive, inactiveTrainer.getUser().getPassword(), false);
+        facade.changeTrainerStatus(inactive, false);
 
         facade.updateTraineeTrainers(traineeUsername, List.of(assigned));
 
-        List<String> unassigned = facade.findUnassignedTrainers(traineeUsername, traineePassword)
+        List<String> unassigned = facade.findUnassignedTrainers(traineeUsername)
                 .stream().map(t -> t.getUser().getUsername()).toList();
         assertTrue(unassigned.contains(free));
         assertFalse(unassigned.contains(assigned));

@@ -13,6 +13,9 @@ import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -139,9 +142,16 @@ class TrainerServiceTest {
     @Test
     void shouldReturnAuthenticatedTrainer() {
         Trainer trainer = existingTrainer();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+        when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
+        assertSame(trainer, service.findByUsername(USERNAME));
+    }
 
-        assertSame(trainer, service.findByUsername(USERNAME, PASSWORD));
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldRejectBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.findByUsername(username));
+        verifyNoInteractions(trainerRepository);
     }
 
     // --- update ---
@@ -150,11 +160,11 @@ class TrainerServiceTest {
     void shouldUpdateProfileButKeepSpecialization() {
         Trainer trainer = existingTrainer();
         TrainingType original = trainer.getSpecialization();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+        when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
         Trainer changes = newTrainer("Johnny", "Smithson", "Yoga");
         changes.getUser().setActive(false);
 
-        Trainer updated = service.update(USERNAME, PASSWORD, changes);
+        Trainer updated = service.update(USERNAME, changes);
 
         assertEquals("Johnny", updated.getUser().getFirstName());
         assertEquals("Smithson", updated.getUser().getLastName());
@@ -165,11 +175,9 @@ class TrainerServiceTest {
 
     @Test
     void shouldRejectMissingUserOnUpdate() {
-        Trainer trainer = existingTrainer();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
         assertThrows(IllegalArgumentException.class,
-                () -> service.update(USERNAME, PASSWORD, new Trainer()));
-        assertEquals("John", trainer.getUser().getFirstName());
+                () -> service.update(USERNAME, new Trainer()));
+        verifyNoInteractions(trainerRepository);
     }
 
     // --- changeStatus ---
@@ -177,17 +185,16 @@ class TrainerServiceTest {
     @Test
     void shouldDelegateStatusChangeToUserStatusService() {
         Trainer trainer = existingTrainer();
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
-        service.changeStatus(USERNAME, PASSWORD, false);
+        when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
+        service.changeStatus(USERNAME, false);
         verify(userStatusService).changeStatus(trainer.getUser(), false);
     }
 
     @Test
-    void shouldNotChangeStatusWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainer(USERNAME, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.changeStatus(USERNAME, "wrong", false));
+    void shouldNotChangeStatusWhenTrainerDoesNotExist() {
+        when(trainerRepository.findByUsername("Ghost.Trainer")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.changeStatus("Ghost.Trainer", false));
         verifyNoInteractions(userStatusService);
     }
 
@@ -196,19 +203,16 @@ class TrainerServiceTest {
     @Test
     void shouldReturnTrainersNotAssignedToTrainee() {
         Trainer anna = newTrainer("Anna", "Lee", "Yoga");
-        when(authenticationService.authenticateTrainee("Jane.Doe", PASSWORD)).thenReturn(new Trainee());
+        when(traineeRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(new Trainee()));
         when(trainerRepository.findActiveNotAssignedToTrainee("Jane.Doe")).thenReturn(List.of(anna));
-
-        assertEquals(List.of(anna), service.findUnassignedTrainers("Jane.Doe", PASSWORD));
+        assertEquals(List.of(anna), service.findUnassignedTrainers("Jane.Doe"));
     }
 
     @Test
-    void shouldNotQueryUnassignedTrainersWhenAuthenticationFails() {
-        when(authenticationService.authenticateTrainee("Jane.Doe", "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertThrows(InvalidCredentialsException.class,
-                () -> service.findUnassignedTrainers("Jane.Doe", "wrong"));
+    void shouldNotQueryUnassignedTrainersWhenTraineeDoesNotExist() {
+        when(traineeRepository.findByUsername("Ghost.Trainee")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.findUnassignedTrainers("Ghost.Trainee"));
         verifyNoInteractions(trainerRepository);
     }
 

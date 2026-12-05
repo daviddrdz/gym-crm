@@ -53,24 +53,24 @@ public class GymCrmFacade {
         return trainerService.matchCredentials(username, password);
     }
 
-    public Trainer findTrainerByUsername(String username, String password) {
+    public Trainer findTrainerByUsername(String username) {
         log.debug("Facade: find trainer {}", username);
-        return trainerService.findByUsername(username, password);
+        return trainerService.findByUsername(username);
     }
 
-    public Trainer updateTrainer(String username, String password, Trainer changes) {
+    public Trainer updateTrainer(String username, Trainer changes) {
         log.debug("Facade: update trainer {}", username);
-        return trainerService.update(username, password, changes);
+        return trainerService.update(username, changes);
     }
 
-    public void changeTrainerStatus(String username, String password, boolean active) {
+    public void changeTrainerStatus(String username, boolean active) {
         log.debug("Facade: change status of trainer {} to {}", username, active);
-        trainerService.changeStatus(username, password, active);
+        trainerService.changeStatus(username, active);
     }
 
-    public List<Trainer> findUnassignedTrainers(String traineeUsername, String traineePassword) {
+    public List<Trainer> findUnassignedTrainers(String traineeUsername) {
         log.debug("Facade: find trainers not assigned to trainee {}", traineeUsername);
-        return trainerService.findUnassignedTrainers(traineeUsername, traineePassword);
+        return trainerService.findUnassignedTrainers(traineeUsername);
     }
 
     // --- Trainees ---

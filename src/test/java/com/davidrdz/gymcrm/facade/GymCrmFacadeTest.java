@@ -65,32 +65,32 @@ class GymCrmFacadeTest {
     @Test
     void shouldDelegateFindTrainerByUsername() {
         Trainer trainer = new Trainer();
-        when(trainerService.findByUsername(USERNAME, PASSWORD)).thenReturn(trainer);
+        when(trainerService.findByUsername(USERNAME)).thenReturn(trainer);
 
-        assertSame(trainer, facade.findTrainerByUsername(USERNAME, PASSWORD));
+        assertSame(trainer, facade.findTrainerByUsername(USERNAME));
     }
 
     @Test
     void shouldDelegateUpdateTrainer() {
         Trainer changes = new Trainer();
         Trainer expected = new Trainer();
-        when(trainerService.update(USERNAME, PASSWORD, changes)).thenReturn(expected);
+        when(trainerService.update(USERNAME, changes)).thenReturn(expected);
 
-        assertSame(expected, facade.updateTrainer(USERNAME, PASSWORD, changes));
+        assertSame(expected, facade.updateTrainer(USERNAME, changes));
     }
 
     @Test
     void shouldDelegateChangeTrainerStatus() {
-        facade.changeTrainerStatus(USERNAME, PASSWORD, false);
-        verify(trainerService).changeStatus(USERNAME, PASSWORD, false);
+        facade.changeTrainerStatus(USERNAME, false);
+        verify(trainerService).changeStatus(USERNAME, false);
     }
 
     @Test
     void shouldDelegateFindUnassignedTrainers() {
         Trainer trainer = new Trainer();
-        when(trainerService.findUnassignedTrainers(USERNAME, PASSWORD)).thenReturn(List.of(trainer));
+        when(trainerService.findUnassignedTrainers(USERNAME)).thenReturn(List.of(trainer));
 
-        assertEquals(List.of(trainer), facade.findUnassignedTrainers(USERNAME, PASSWORD));
+        assertEquals(List.of(trainer), facade.findUnassignedTrainers(USERNAME));
     }
 
     // --- Trainees ---
