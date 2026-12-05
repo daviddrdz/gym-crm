@@ -1,11 +1,13 @@
 package com.davidrdz.gymcrm.web.exception;
 
 import com.davidrdz.gymcrm.exception.ConflictException;
+import com.davidrdz.gymcrm.exception.ForbiddenException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,7 +51,8 @@ class GlobalExceptionHandlerTest {
 
         mockMvc.perform(get("/fail"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value("Invalid username or password"));
+                .andExpect(jsonPath("$.detail").value("Invalid username or password"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"gym-crm\""));
     }
 
     @Test
@@ -93,6 +96,15 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/fail"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void shouldMapForbiddenTo403() throws Exception {
+        controller.toThrow = new ForbiddenException("You can only access your own resources");
+
+        mockMvc.perform(get("/fail"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("You can only access your own resources"));
     }
 
     @RestController
