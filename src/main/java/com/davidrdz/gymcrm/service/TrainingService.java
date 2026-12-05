@@ -3,8 +3,6 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
-import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
-import com.davidrdz.gymcrm.repository.TrainerRepository;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +39,7 @@ public class TrainingService {
     @Transactional
     public Training create(String traineeUsername, String trainerUsername,
                            String trainingName, LocalDate trainingDate, Integer durationMinutes) {
+        Validations.requireText(traineeUsername, "Trainee username");
         Validations.requireText(trainerUsername, "Trainer username");
         Validations.requireText(trainingName, "Training name");
         Validations.requireNonNull(trainingDate, "Training date");

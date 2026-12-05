@@ -1,10 +1,9 @@
 package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.config.AppConfig;
-import com.davidrdz.gymcrm.entity.Trainer;
-import com.davidrdz.gymcrm.entity.TrainingType;
-import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.User;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -110,40 +110,23 @@ class GymCrmFacadeIntegrationTest {
         assertFalse(unassigned.contains(inactive));
     }
 
-    private Trainer newTrainer(String firstName, String lastName, String typeName) {
-        User user = new User();
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        TrainingType type = new TrainingType();
-        type.setTrainingTypeName(typeName);
-        Trainer trainer = new Trainer();
-        trainer.setUser(user);
-        trainer.setSpecialization(type);
-        return trainer;
-    }
-
-    private Trainee newTrainee(String firstName, String lastName) {
-        User user = new User();
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        Trainee trainee = new Trainee();
-        trainee.setUser(user);
-        return trainee;
+    @Test
+    void shouldNotRegisterSamePersonAsTrainerAndTrainee() {
+        facade.createTrainer(newTrainer("Samantha", "Wheeler", "Fitness"));
+        assertThrows(ConflictException.class,
+                () -> facade.createTrainee(newTrainee("Samantha", "Wheeler")));
     }
 
     @Test
     void shouldAddAndQueryTrainingsAndCascadeOnTraineeDelete() {
         Trainee trainee = facade.createTrainee(newTrainee("Donna", "Paulsen"));
         String traineeUsername = trainee.getUser().getUsername();
-        String traineePassword = trainee.getUser().getPassword();
 
         Trainer fitnessTrainer = facade.createTrainer(newTrainer("Katrina", "Bennett", "Fitness"));
         String fitnessUsername = fitnessTrainer.getUser().getUsername();
-        String fitnessPassword = fitnessTrainer.getUser().getPassword();
 
         Trainer yogaTrainer = facade.createTrainer(newTrainer("Alex", "Williams", "Yoga"));
         String yogaUsername = yogaTrainer.getUser().getUsername();
-        String yogaPassword = yogaTrainer.getUser().getPassword();
 
         facade.createTraining(traineeUsername, fitnessUsername,
                 "Morning Run", LocalDate.of(2026, 1, 10), 60);
@@ -168,10 +151,24 @@ class GymCrmFacadeIntegrationTest {
         assertTrue(facade.findTrainerTrainings(yogaUsername, null, null, null).isEmpty());
     }
 
-    @Test
-    void shouldNotRegisterSamePersonAsTrainerAndTrainee() {
-        facade.createTrainer(newTrainer("Samantha", "Wheeler", "Fitness"));
-        assertThrows(ConflictException.class,
-                () -> facade.createTrainee(newTrainee("Samantha", "Wheeler")));
+    private Trainer newTrainer(String firstName, String lastName, String typeName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        TrainingType type = new TrainingType();
+        type.setTrainingTypeName(typeName);
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        trainer.setSpecialization(type);
+        return trainer;
+    }
+
+    private Trainee newTrainee(String firstName, String lastName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        Trainee trainee = new Trainee();
+        trainee.setUser(user);
+        return trainee;
     }
 }

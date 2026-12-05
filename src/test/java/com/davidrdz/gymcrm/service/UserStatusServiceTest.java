@@ -10,7 +10,7 @@ class UserStatusServiceTest {
     private final UserStatusService service = new UserStatusService();
 
     @Test
-    void changeStatusDeactivatesActiveUser() {
+    void shouldDeactivateActiveUser() {
         User user = new User();
         user.setActive(true);
 
@@ -20,7 +20,7 @@ class UserStatusServiceTest {
     }
 
     @Test
-    void changeStatusToSameStateThrowsConflictAndKeepsState() {
+    void shouldThrowConflictWhenStatusIsUnchanged() {
         User user = new User();
         user.setActive(true);
 

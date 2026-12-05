@@ -11,6 +11,9 @@ import com.davidrdz.gymcrm.repository.TrainerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -117,6 +120,14 @@ class TraineeServiceTest {
         Trainee trainee = existingTrainee();
         when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         assertSame(trainee, service.findByUsername(USERNAME));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldRejectBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.findByUsername(username));
+        verifyNoInteractions(traineeRepository);
     }
 
     // --- update ---

@@ -140,7 +140,7 @@ class TrainerServiceTest {
     // --- findByUsername ---
 
     @Test
-    void shouldReturnAuthenticatedTrainer() {
+    void shouldReturnTrainer() {
         Trainer trainer = existingTrainer();
         when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
         assertSame(trainer, service.findByUsername(USERNAME));
