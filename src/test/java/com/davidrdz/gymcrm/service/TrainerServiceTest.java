@@ -5,7 +5,6 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
-import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
@@ -33,7 +32,6 @@ class TrainerServiceTest {
     @Mock private TraineeRepository traineeRepository;
     @Mock private TrainerRepository trainerRepository;
     @Mock private TrainingTypeRepository trainingTypeRepository;
-    @Mock private AuthenticationService authenticationService;
     @Mock private UsernameGenerator usernameGenerator;
     @Mock private PasswordGenerator passwordGenerator;
     @Mock private UserStatusService userStatusService;
@@ -46,7 +44,6 @@ class TrainerServiceTest {
         service.setTraineeRepository(traineeRepository);
         service.setTrainerRepository(trainerRepository);
         service.setTrainingTypeRepository(trainingTypeRepository);
-        service.setAuthenticationService(authenticationService);
         service.setUsernameGenerator(usernameGenerator);
         service.setPasswordGenerator(passwordGenerator);
         service.setUserStatusService(userStatusService);
@@ -117,24 +114,6 @@ class TrainerServiceTest {
         assertThrows(ConflictException.class,
                 () -> service.create(newTrainer("John", "Smith", "Fitness")));
         verifyNoInteractions(trainingTypeRepository, usernameGenerator, passwordGenerator, trainerRepository);
-    }
-
-    // --- matchCredentials ---
-
-    @Test
-    void shouldReturnTrueWhenCredentialsMatch() {
-        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD))
-                .thenReturn(existingTrainer());
-
-        assertTrue(service.matchCredentials(USERNAME, PASSWORD));
-    }
-
-    @Test
-    void shouldReturnFalseWhenCredentialsDoNotMatch() {
-        when(authenticationService.authenticateTrainer(USERNAME, "wrong"))
-                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
-
-        assertFalse(service.matchCredentials(USERNAME, "wrong"));
     }
 
     // --- findByUsername ---

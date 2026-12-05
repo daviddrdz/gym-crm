@@ -3,6 +3,7 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.service.AuthenticationService;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
@@ -45,6 +46,19 @@ class GymCrmFacadeTest {
         verify(authenticationService).changePassword(USERNAME, PASSWORD, "newPass123");
     }
 
+    @Test
+    void shouldDelegateLogin() {
+        facade.login(USERNAME, PASSWORD);
+        verify(authenticationService).authenticate(USERNAME, PASSWORD);
+    }
+
+    @Test
+    void shouldPropagateLoginFailure() {
+        when(authenticationService.authenticate(USERNAME, "wrong"))
+                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
+        assertThrows(InvalidCredentialsException.class, () -> facade.login(USERNAME, "wrong"));
+    }
+
     // --- Trainers ---
 
     @Test
@@ -54,13 +68,6 @@ class GymCrmFacadeTest {
 
         assertSame(trainer, facade.createTrainer(trainer));
         verify(trainerService).create(trainer);
-    }
-
-    @Test
-    void shouldDelegateMatchTrainerCredentials() {
-        when(trainerService.matchCredentials(USERNAME, PASSWORD)).thenReturn(true);
-
-        assertTrue(facade.matchTrainerCredentials(USERNAME, PASSWORD));
     }
 
     @Test
@@ -103,12 +110,6 @@ class GymCrmFacadeTest {
 
         assertSame(trainee, facade.createTrainee(trainee));
         verify(traineeService).create(trainee);
-    }
-
-    @Test
-    void shouldDelegateMatchTraineeCredentials() {
-        when(traineeService.matchCredentials(USERNAME, PASSWORD)).thenReturn(true);
-        assertTrue(facade.matchTraineeCredentials(USERNAME, PASSWORD));
     }
 
     @Test

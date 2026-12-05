@@ -26,8 +26,8 @@ public class GymCrmApplication {
             Trainee created = facade.createTrainee(trainee);
             String username = created.getUser().getUsername();
             log.info("Trainee created with username {}", username);
-            log.info("Credentials match: {}",
-                    facade.matchTraineeCredentials(username, created.getUser().getPassword()));
+            facade.login(username, created.getUser().getPassword());
+            log.info("Login successful for {}", username);
         }
     }
 }

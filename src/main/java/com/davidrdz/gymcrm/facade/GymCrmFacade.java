@@ -41,16 +41,16 @@ public class GymCrmFacade {
         authenticationService.changePassword(username, oldPassword, newPassword);
     }
 
+    public void login(String username, String password) {
+        log.debug("Facade: login of user {}", username);
+        authenticationService.authenticate(username, password);
+    }
+
     // --- Trainers ---
 
     public Trainer createTrainer(Trainer trainer) {
         log.debug("Facade: create trainer");
         return trainerService.create(trainer);
-    }
-
-    public boolean matchTrainerCredentials(String username, String password) {
-        log.debug("Facade: match credentials of trainer {}", username);
-        return trainerService.matchCredentials(username, password);
     }
 
     public Trainer findTrainerByUsername(String username) {
@@ -78,11 +78,6 @@ public class GymCrmFacade {
     public Trainee createTrainee(Trainee trainee) {
         log.debug("Facade: create trainee");
         return traineeService.create(trainee);
-    }
-
-    public boolean matchTraineeCredentials(String username, String password) {
-        log.debug("Facade: match credentials of trainee {}", username);
-        return traineeService.matchCredentials(username, password);
     }
 
     public Trainee findTraineeByUsername(String username) {

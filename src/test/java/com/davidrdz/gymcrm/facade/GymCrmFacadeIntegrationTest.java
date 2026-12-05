@@ -3,6 +3,8 @@ package com.davidrdz.gymcrm.facade;
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.*;
 import com.davidrdz.gymcrm.exception.ConflictException;
+import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
@@ -38,12 +40,12 @@ class GymCrmFacadeIntegrationTest {
         String username = created.getUser().getUsername();
         String password = created.getUser().getPassword();
 
-        assertTrue(facade.matchTraineeCredentials(username, password));
-        assertFalse(facade.matchTraineeCredentials(username, "wrong"));
+        assertDoesNotThrow(() -> facade.login(username, password));
+        assertThrows(InvalidCredentialsException.class, () -> facade.login(username, "wrong"));
 
         facade.changePassword(username, password, "newPass123");
-        assertTrue(facade.matchTraineeCredentials(username, "newPass123"));
-        assertFalse(facade.matchTraineeCredentials(username, password));
+        assertDoesNotThrow(() -> facade.login(username, "newPass123"));
+        assertThrows(InvalidCredentialsException.class, () -> facade.login(username, password));
 
         facade.changeTraineeStatus(username, false);
         assertFalse(facade.findTraineeByUsername(username).getUser().isActive());
@@ -63,7 +65,7 @@ class GymCrmFacadeIntegrationTest {
         assertEquals(username, reloaded.getUser().getUsername());
 
         facade.deleteTrainee(username);
-        assertFalse(facade.matchTraineeCredentials(username, "newPass123"));
+        assertThrows(ResourceNotFoundException.class, () -> facade.findTraineeByUsername(username));
     }
 
     @Test
@@ -74,7 +76,7 @@ class GymCrmFacadeIntegrationTest {
 
         assertEquals("Paul.Walker", username);
         assertEquals("Fitness", created.getSpecialization().getTrainingTypeName());
-        assertTrue(facade.matchTrainerCredentials(username, password));
+        assertDoesNotThrow(() -> facade.login(username, password));
 
         facade.changePassword(username, password, "newPass123");
         facade.changeTrainerStatus(username, false);

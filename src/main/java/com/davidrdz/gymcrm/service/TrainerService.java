@@ -4,7 +4,6 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
-import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TraineeRepository;
 import com.davidrdz.gymcrm.repository.TrainerRepository;
@@ -24,7 +23,6 @@ public class TrainerService {
     private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
     private TrainingTypeRepository trainingTypeRepository;
-    private AuthenticationService authenticationService;
     private UsernameGenerator usernameGenerator;
     private PasswordGenerator passwordGenerator;
     private UserStatusService userStatusService;
@@ -42,11 +40,6 @@ public class TrainerService {
     @Autowired
     public void setTrainingTypeRepository(TrainingTypeRepository trainingTypeRepository) {
         this.trainingTypeRepository = trainingTypeRepository;
-    }
-
-    @Autowired
-    public void setAuthenticationService(AuthenticationService authenticationService) {
-        this.authenticationService = authenticationService;
     }
 
     @Autowired
@@ -78,15 +71,6 @@ public class TrainerService {
         Trainer created = trainerRepository.save(trainer);
         log.info("Trainer profile created for {}", user.getUsername());
         return created;
-    }
-
-    public boolean matchCredentials(String username, String password) {
-        try {
-            authenticationService.authenticateTrainer(username, password);
-            return true;
-        } catch (InvalidCredentialsException e) {
-            return false;
-        }
     }
 
     @Transactional(readOnly = true)
