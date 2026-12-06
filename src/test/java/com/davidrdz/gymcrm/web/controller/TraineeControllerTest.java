@@ -2,10 +2,12 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
 import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
@@ -353,6 +355,64 @@ class TraineeControllerTest {
                 .andExpect(jsonPath("$.detail").value("Trainers not found: [Ghost.Trainer]"));
     }
 
+    // --- trainings ---
+
+    @Test
+    void shouldReturnTrainingsUsingAllFilters() throws Exception {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 3, 31);
+        when(facade.findTraineeTrainings("Jane.Doe", from, to, "John", "Fitness"))
+                .thenReturn(List.of(training("Morning Run", LocalDate.of(2026, 1, 10), "John", "Smith")));
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .param("periodFrom", "2026-01-01")
+                        .param("periodTo", "2026-03-31")
+                        .param("trainerName", "John")
+                        .param("trainingType", "Fitness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].trainingName").value("Morning Run"))
+                .andExpect(jsonPath("$[0].trainingDate").value("2026-01-10"))
+                .andExpect(jsonPath("$[0].trainingType.name").value("Fitness"))
+                .andExpect(jsonPath("$[0].trainingDuration").value(60))
+                .andExpect(jsonPath("$[0].trainerName").value("John Smith"));
+    }
+
+    @Test
+    void shouldPassNullForMissingFilters() throws Exception {
+        when(facade.findTraineeTrainings("Jane.Doe", null, null, null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldRejectMalformedPeriodDate() throws Exception {
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .param("periodFrom", "01/01/2026"))
+                .andExpect(status().isBadRequest());
+
+        verify(facade, never()).findTraineeTrainings(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldReturn400WhenPeriodIsInverted() throws Exception {
+        LocalDate from = LocalDate.of(2026, 3, 1);
+        LocalDate to = LocalDate.of(2026, 1, 1);
+        when(facade.findTraineeTrainings("Jane.Doe", from, to, null, null))
+                .thenThrow(new ValidationException("'from' date must not be after 'to' date"));
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .param("periodFrom", "2026-03-01")
+                        .param("periodTo", "2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("'from' date must not be after 'to' date"));
+    }
+
     private Trainee profile() {
         Trainee trainee = registered("Jane.Doe", "secret123");
         trainee.getUser().setFirstName("Jane");
@@ -383,5 +443,25 @@ class TraineeControllerTest {
         Trainee trainee = new Trainee();
         trainee.setUser(user);
         return trainee;
+    }
+
+    private Training training(String name, LocalDate date, String trainerFirst, String trainerLast) {
+        User trainerUser = new User();
+        trainerUser.setFirstName(trainerFirst);
+        trainerUser.setLastName(trainerLast);
+        Trainer trainer = new Trainer();
+        trainer.setUser(trainerUser);
+
+        TrainingType fitness = new TrainingType();
+        fitness.setId(1L);
+        fitness.setTrainingTypeName("Fitness");
+
+        Training training = new Training();
+        training.setTrainingName(name);
+        training.setTrainingDate(date);
+        training.setTrainingType(fitness);
+        training.setTrainingDuration(60);
+        training.setTrainer(trainer);
+        return training;
     }
 }

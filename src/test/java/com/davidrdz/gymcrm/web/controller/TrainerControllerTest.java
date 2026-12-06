@@ -2,9 +2,12 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
+import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
 import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
@@ -20,14 +23,15 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import static org.hamcrest.Matchers.endsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -172,6 +176,114 @@ class TrainerControllerTest {
         verify(facade, never()).updateTrainer(any(), any());
     }
 
+    // --- change status ---
+
+    @Test
+    void shouldDeactivateOwnTrainerProfile() throws Exception {
+        mockMvc.perform(patch(TRAINERS_URL + "/John.Smith/status")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isOk());
+
+        verify(facade).changeTrainerStatus("John.Smith", false);
+    }
+
+    @Test
+    void shouldReturn409WhenTrainerStatusIsAlreadySet() throws Exception {
+        doThrow(new ConflictException("User John.Smith is already inactive"))
+                .when(facade).changeTrainerStatus("John.Smith", false);
+
+        mockMvc.perform(patch(TRAINERS_URL + "/John.Smith/status")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldRejectTrainerStatusChangeWithoutIsActive() throws Exception {
+        mockMvc.perform(patch(TRAINERS_URL + "/John.Smith/status")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verify(facade, never()).changeTrainerStatus(any(), anyBoolean());
+    }
+
+    @Test
+    void shouldForbidChangingAnotherTrainersStatus() throws Exception {
+        mockMvc.perform(patch(TRAINERS_URL + "/Bob.Stone/status")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).changeTrainerStatus(any(), anyBoolean());
+    }
+
+    // --- trainings ---
+
+    @Test
+    void shouldReturnTrainerTrainingsUsingAllFilters() throws Exception {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 3, 31);
+        when(facade.findTrainerTrainings("John.Smith", from, to, "Jane"))
+                .thenReturn(List.of(training("Morning Run", LocalDate.of(2026, 1, 10), "Jane", "Doe")));
+
+        mockMvc.perform(get(TRAINERS_URL + "/John.Smith/trainings")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .param("periodFrom", "2026-01-01")
+                        .param("periodTo", "2026-03-31")
+                        .param("traineeName", "Jane"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].trainingName").value("Morning Run"))
+                .andExpect(jsonPath("$[0].trainingDate").value("2026-01-10"))
+                .andExpect(jsonPath("$[0].trainingType.name").value("Fitness"))
+                .andExpect(jsonPath("$[0].trainingDuration").value(60))
+                .andExpect(jsonPath("$[0].traineeName").value("Jane Doe"));
+    }
+
+    @Test
+    void shouldPassNullForMissingTrainerTrainingFilters() throws Exception {
+        when(facade.findTrainerTrainings("John.Smith", null, null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get(TRAINERS_URL + "/John.Smith/trainings").header(HttpHeaders.AUTHORIZATION, JOHN_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldReturn400WhenTrainerPeriodIsInverted() throws Exception {
+        LocalDate from = LocalDate.of(2026, 3, 1);
+        LocalDate to = LocalDate.of(2026, 1, 1);
+        when(facade.findTrainerTrainings("John.Smith", from, to, null))
+                .thenThrow(new ValidationException("'from' date must not be after 'to' date"));
+
+        mockMvc.perform(get(TRAINERS_URL + "/John.Smith/trainings")
+                        .header(HttpHeaders.AUTHORIZATION, JOHN_AUTH)
+                        .param("periodFrom", "2026-03-01")
+                        .param("periodTo", "2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("'from' date must not be after 'to' date"));
+    }
+
+    @Test
+    void shouldForbidReadingAnotherTrainersTrainings() throws Exception {
+        mockMvc.perform(get(TRAINERS_URL + "/Bob.Stone/trainings").header(HttpHeaders.AUTHORIZATION, JOHN_AUTH))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).findTrainerTrainings(any(), any(), any(), any());
+    }
+
     private Trainer profile() {
         Trainer trainer = registered("John.Smith", "secret123");
         trainer.getUser().setFirstName("John");
@@ -201,5 +313,25 @@ class TrainerControllerTest {
         Trainer trainer = new Trainer();
         trainer.setUser(user);
         return trainer;
+    }
+
+    private Training training(String name, LocalDate date, String traineeFirst, String traineeLast) {
+        User traineeUser = new User();
+        traineeUser.setFirstName(traineeFirst);
+        traineeUser.setLastName(traineeLast);
+        Trainee trainee = new Trainee();
+        trainee.setUser(traineeUser);
+
+        TrainingType fitness = new TrainingType();
+        fitness.setId(1L);
+        fitness.setTrainingTypeName("Fitness");
+
+        Training training = new Training();
+        training.setTrainingName(name);
+        training.setTrainingDate(date);
+        training.setTrainingType(fitness);
+        training.setTrainingDuration(60);
+        training.setTrainee(trainee);
+        return training;
     }
 }

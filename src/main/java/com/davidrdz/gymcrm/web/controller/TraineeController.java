@@ -7,6 +7,7 @@ import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
 import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
 import com.davidrdz.gymcrm.web.dto.TraineeProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TraineeRegistrationRequest;
+import com.davidrdz.gymcrm.web.dto.TraineeTrainingResponse;
 import com.davidrdz.gymcrm.web.dto.TraineeUpdateRequest;
 import com.davidrdz.gymcrm.web.dto.TrainerSummaryResponse;
 import com.davidrdz.gymcrm.web.dto.TrainersUpdateRequest;
@@ -21,6 +22,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,10 +33,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -186,5 +190,37 @@ public class TraineeController {
             @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username,
             @Valid @RequestBody TrainersUpdateRequest request) {
         return TrainerSummaryResponse.listOf(facade.updateTraineeTrainers(username, request.trainerUsernames()));
+    }
+
+    @GetMapping("/{username}/trainings")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "List trainee trainings",
+            description = "Returns the trainings of the trainee ordered by date. All filters are optional and combinable.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainings found",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TraineeTrainingResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Malformed date or 'periodFrom' after 'periodTo'",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to access another user's data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public List<TraineeTrainingResponse> getTrainings(
+            @Parameter(description = "Trainee username", example = "Jane.Doe")
+            @PathVariable String username,
+            @Parameter(description = "Earliest training date, inclusive (yyyy-MM-dd)", example = "2026-01-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
+            @Parameter(description = "Latest training date, inclusive (yyyy-MM-dd)", example = "2026-03-31")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
+            @Parameter(description = "Trainer first name (exact match)", example = "John")
+            @RequestParam(required = false) String trainerName,
+            @Parameter(description = "Training type name", example = "Fitness")
+            @RequestParam(required = false) String trainingType) {
+        return facade.findTraineeTrainings(username, periodFrom, periodTo, trainerName, trainingType).stream()
+                .map(TraineeTrainingResponse::from)
+                .toList();
     }
 }

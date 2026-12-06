@@ -5,12 +5,15 @@ import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
 import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
+import com.davidrdz.gymcrm.web.dto.TraineeTrainingResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerRegistrationRequest;
+import com.davidrdz.gymcrm.web.dto.TrainerTrainingResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerUpdateRequest;
 import com.davidrdz.gymcrm.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -18,6 +21,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,10 +31,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/trainers")
@@ -124,5 +131,35 @@ public class TrainerController {
             @Valid @RequestBody StatusUpdateRequest request) {
         facade.changeTrainerStatus(username, request.isActive());
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/{username}/trainings")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "List trainer trainings",
+            description = "Returns the trainings given by the trainer ordered by date. All filters are optional and combinable.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainings found",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TraineeTrainingResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Malformed date or 'periodFrom' after 'periodTo'",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to access another user's data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainer not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public List<TrainerTrainingResponse> getTrainings(
+            @Parameter(description = "Trainer username", example = "John.Smith")
+            @PathVariable String username,
+            @Parameter(description = "Earliest training date, inclusive (yyyy-MM-dd)", example = "2026-01-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
+            @Parameter(description = "Latest training date, inclusive (yyyy-MM-dd)", example = "2026-03-31")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
+            @Parameter(description = "Trainee first name (exact match)", example = "Jane")
+            @RequestParam(required = false) String traineeName) {
+        return facade.findTrainerTrainings(username, periodFrom, periodTo, traineeName).stream()
+                .map(TrainerTrainingResponse::from)
+                .toList();
     }
 }
