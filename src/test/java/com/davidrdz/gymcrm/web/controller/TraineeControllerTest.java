@@ -1,17 +1,22 @@
 package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
+import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
 import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
+import com.davidrdz.gymcrm.web.security.BasicAuth;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -20,14 +25,19 @@ import java.time.LocalDate;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class TraineeControllerTest {
     private static final String TRAINEES_URL = "/api/v1/trainees";
+    private static final String JANE_AUTH = BasicAuth.header("Jane.Doe", "secret123");
 
     @Mock private GymCrmFacade facade;
 
@@ -132,6 +142,109 @@ class TraineeControllerTest {
                                 {"firstName": "Jane", "lastName": "Doe"}
                                 """))
                 .andExpect(status().isConflict());
+    }
+
+    // --- get profile ---
+
+    @Test
+    void shouldReturnOwnProfileWithSortedTrainers() throws Exception {
+        when(facade.findTraineeByUsername("Jane.Doe")).thenReturn(profile());
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Jane"))
+                .andExpect(jsonPath("$.dateOfBirth").value("1995-05-20"))
+                .andExpect(jsonPath("$.isActive").value(true))
+                .andExpect(jsonPath("$.trainers.length()").value(2))
+                .andExpect(jsonPath("$.trainers[0].username").value("Anna.Lee"))
+                .andExpect(jsonPath("$.trainers[0].specialization.name").value("Yoga"))
+                .andExpect(jsonPath("$.trainers[1].username").value("John.Smith"));
+    }
+
+    @Test
+    void shouldReturn404WhenTraineeDoesNotExist() throws Exception {
+        when(facade.findTraineeByUsername("Jane.Doe"))
+                .thenThrow(new ResourceNotFoundException("Trainee not found: Jane.Doe"));
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isNotFound());
+    }
+
+// --- update profile ---
+
+    @Test
+    void shouldUpdateOwnProfile() throws Exception {
+        when(facade.updateTrainee(eq("Jane.Doe"), any(Trainee.class))).thenReturn(profile());
+
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"firstName": "Jane", "lastName": "Doe", "address": "Main St 1", "isActive": false}
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("Jane.Doe"));
+
+        ArgumentCaptor<Trainee> captor = ArgumentCaptor.forClass(Trainee.class);
+        verify(facade).updateTrainee(eq("Jane.Doe"), captor.capture());
+        assertEquals("Main St 1", captor.getValue().getAddress());
+        assertFalse(captor.getValue().getUser().isActive());
+    }
+
+    @Test
+    void shouldRejectUpdateWithoutIsActive() throws Exception {
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"firstName": "Jane", "lastName": "Doe"}
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.isActive").exists());
+
+        verify(facade, never()).updateTrainee(any(), any());
+    }
+
+// --- delete profile ---
+
+    @Test
+    void shouldDeleteOwnProfile() throws Exception {
+        mockMvc.perform(delete(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        verify(facade).deleteTrainee("Jane.Doe");
+    }
+
+    @Test
+    void shouldForbidDeletingAnotherTrainee() throws Exception {
+        mockMvc.perform(delete(TRAINEES_URL + "/Bob.Stone").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).deleteTrainee(any());
+    }
+
+    private Trainee profile() {
+        Trainee trainee = registered("Jane.Doe", "secret123");
+        trainee.getUser().setFirstName("Jane");
+        trainee.getUser().setLastName("Doe");
+        trainee.getUser().setActive(true);
+        trainee.setDateOfBirth(LocalDate.of(1995, 5, 20));
+        trainee.getTrainers().add(trainer("John.Smith", "Fitness"));
+        trainee.getTrainers().add(trainer("Anna.Lee", "Yoga"));
+        return trainee;
+    }
+
+    private Trainer trainer(String username, String specialization) {
+        User user = new User();
+        user.setUsername(username);
+        TrainingType type = new TrainingType();
+        type.setId(1L);
+        type.setTrainingTypeName(specialization);
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        trainer.setSpecialization(type);
+        return trainer;
     }
 
     private Trainee registered(String username, String password) {

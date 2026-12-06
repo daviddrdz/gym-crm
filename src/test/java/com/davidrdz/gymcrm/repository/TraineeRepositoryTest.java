@@ -2,6 +2,7 @@ package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
@@ -9,8 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringJUnitConfig(AppConfig.class)
 @Transactional
@@ -18,6 +18,8 @@ class TraineeRepositoryTest {
     @Autowired private SessionFactory sessionFactory;
     @Autowired private TraineeRepository repository;
     @Autowired private UserRepository userRepository;
+    @Autowired private TrainerRepository trainerRepository;
+    @Autowired private TrainingTypeRepository trainingTypeRepository;
 
     @Test
     void shouldFindTraineeByUsername() {
@@ -75,6 +77,45 @@ class TraineeRepositoryTest {
         flushAndClear();
         assertTrue(repository.existsByFirstNameAndLastName("Jane", "Doe"));
         assertFalse(repository.existsByFirstNameAndLastName("Jane", "Smith"));
+    }
+
+    @Test
+    void shouldLoadTrainersTogetherWithTrainee() {
+        Trainee trainee = newTrainee();
+        trainee.getTrainers().add(saveTrainer("John", "Smith"));
+        trainee.getTrainers().add(saveTrainer("Anna", "Lee"));
+        repository.save(trainee);
+        flushAndClear();
+
+        Trainee found = repository.findByUsernameWithTrainers("Jane.Doe").orElseThrow();
+        sessionFactory.getCurrentSession().clear();
+
+        assertEquals(2, found.getTrainers().size());
+        assertTrue(found.getTrainers().stream()
+                .allMatch(trainer -> trainer.getSpecialization().getTrainingTypeName() != null));
+    }
+
+    @Test
+    void shouldLoadTraineeWithoutTrainers() {
+        repository.save(newTrainee());
+        flushAndClear();
+
+        Trainee found = repository.findByUsernameWithTrainers("Jane.Doe").orElseThrow();
+
+        assertTrue(found.getTrainers().isEmpty());
+    }
+
+    private Trainer saveTrainer(String firstName, String lastName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setUsername(firstName + "." + lastName);
+        user.setPassword("secret12345");
+        user.setActive(true);
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        trainer.setSpecialization(trainingTypeRepository.findByName("Fitness").orElseThrow());
+        return trainerRepository.save(trainer);
     }
 
     private Trainee newTrainee() {

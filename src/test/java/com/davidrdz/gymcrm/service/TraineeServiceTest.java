@@ -97,7 +97,7 @@ class TraineeServiceTest {
     @Test
     void shouldReturnTrainee() {
         Trainee trainee = existingTrainee();
-        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        when(traineeRepository.findByUsernameWithTrainers(USERNAME)).thenReturn(Optional.of(trainee));
         assertSame(trainee, service.findByUsername(USERNAME));
     }
 
@@ -114,7 +114,7 @@ class TraineeServiceTest {
     @Test
     void shouldUpdateProfileFields() {
         Trainee trainee = existingTrainee();
-        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        when(traineeRepository.findByUsernameWithTrainers(USERNAME)).thenReturn(Optional.of(trainee));
         Trainee changes = newTrainee("Janet", "Smith");
         changes.setAddress("Main St 1");
         changes.setDateOfBirth(LocalDate.of(1995, 5, 20));
@@ -141,7 +141,7 @@ class TraineeServiceTest {
     @Test
     void shouldKeepStatusWhenUpdateSendsSameValueTwice() {
         Trainee trainee = existingTrainee();
-        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        when(traineeRepository.findByUsernameWithTrainers(USERNAME)).thenReturn(Optional.of(trainee));
         Trainee changes = newTrainee("Jane", "Doe");
         changes.getUser().setActive(true);
 

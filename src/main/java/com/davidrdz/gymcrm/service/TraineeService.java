@@ -71,13 +71,13 @@ public class TraineeService {
 
     @Transactional(readOnly = true)
     public Trainee findByUsername(String username) {
-        return getTrainee(username);
+        return getTraineeWithTrainers(username);
     }
 
     @Transactional
     public Trainee update(String username, Trainee changes) {
         validateProfile(changes);
-        Trainee trainee = getTrainee(username);
+        Trainee trainee = getTraineeWithTrainers(username);
         User user = trainee.getUser();
         user.setFirstName(changes.getUser().getFirstName());
         user.setLastName(changes.getUser().getLastName());
@@ -144,6 +144,16 @@ public class TraineeService {
     private Trainee getTrainee(String username) {
         Validations.requireText(username, "Username");
         return traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("Trainee not found: " + username));
+                .orElseThrow(() -> traineeNotFound(username));
+    }
+
+    private Trainee getTraineeWithTrainers(String username) {
+        Validations.requireText(username, "Username");
+        return traineeRepository.findByUsernameWithTrainers(username)
+                .orElseThrow(() -> traineeNotFound(username));
+    }
+
+    private ResourceNotFoundException traineeNotFound(String username) {
+        return new ResourceNotFoundException("Trainee not found: " + username);
     }
 }

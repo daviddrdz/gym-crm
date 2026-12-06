@@ -2,19 +2,28 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
+import com.davidrdz.gymcrm.web.dto.TraineeProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TraineeRegistrationRequest;
+import com.davidrdz.gymcrm.web.dto.TraineeUpdateRequest;
 import com.davidrdz.gymcrm.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,5 +57,62 @@ public class TraineeController {
         Trainee created = facade.createTrainee(request.toEntity());
         RegistrationResponse body = RegistrationResponse.from(created.getUser());
         return ResponseEntity.created(Locations.ofChild(body.username())).body(body);
+    }
+
+    @GetMapping("/{username}")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Get trainee profile")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profile found"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to access another user's profile",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public TraineeProfileResponse getProfile(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username) {
+        return TraineeProfileResponse.from(facade.findTraineeByUsername(username));
+    }
+
+    @PutMapping("/{username}")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Update trainee profile",
+            description = "Replaces the editable profile data. The username cannot be changed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profile updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to update another user's profile",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public TraineeProfileResponse updateProfile(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username,
+            @Valid @RequestBody TraineeUpdateRequest request) {
+        return TraineeProfileResponse.from(facade.updateTrainee(username, request.toEntity()));
+    }
+
+    @DeleteMapping("/{username}")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Delete trainee profile",
+            description = "Hard-deletes the trainee and, in cascade, all of their trainings.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profile deleted", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to delete another user's profile",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<Void> deleteProfile(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username) {
+        facade.deleteTrainee(username);
+        return ResponseEntity.ok().build();
     }
 }
