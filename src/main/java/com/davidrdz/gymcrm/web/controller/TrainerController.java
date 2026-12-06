@@ -2,19 +2,27 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
+import com.davidrdz.gymcrm.web.dto.TrainerProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerRegistrationRequest;
+import com.davidrdz.gymcrm.web.dto.TrainerUpdateRequest;
 import com.davidrdz.gymcrm.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,5 +58,43 @@ public class TrainerController {
         Trainer created = facade.createTrainer(request.toEntity());
         RegistrationResponse body = RegistrationResponse.from(created.getUser());
         return ResponseEntity.created(Locations.ofChild(body.username())).body(body);
+    }
+
+    @GetMapping("/{username}")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Get trainer profile")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profile found"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to access another user's profile",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainer not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public TrainerProfileResponse getProfile(
+            @Parameter(description = "Trainer username", example = "John.Smith") @PathVariable String username) {
+        return TrainerProfileResponse.from(facade.findTrainerByUsername(username));
+    }
+
+    @PutMapping("/{username}")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Update trainer profile",
+            description = "Replaces the editable profile data. The username and the specialization cannot be changed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profile updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to update another user's profile",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainer not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public TrainerProfileResponse updateProfile(
+            @Parameter(description = "Trainer username", example = "John.Smith") @PathVariable String username,
+            @Valid @RequestBody TrainerUpdateRequest request) {
+        return TrainerProfileResponse.from(facade.updateTrainer(username, request.toEntity()));
     }
 }

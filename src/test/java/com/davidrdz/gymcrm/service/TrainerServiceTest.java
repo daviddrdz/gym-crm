@@ -130,7 +130,7 @@ class TrainerServiceTest {
     @Test
     void shouldReturnTrainer() {
         Trainer trainer = existingTrainer();
-        when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
+        when(trainerRepository.findByUsernameWithTrainees(USERNAME)).thenReturn(Optional.of(trainer));
         assertSame(trainer, service.findByUsername(USERNAME));
     }
 
@@ -148,7 +148,7 @@ class TrainerServiceTest {
     void shouldUpdateProfileButKeepSpecialization() {
         Trainer trainer = existingTrainer();
         TrainingType original = trainer.getSpecialization();
-        when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
+        when(trainerRepository.findByUsernameWithTrainees(USERNAME)).thenReturn(Optional.of(trainer));
         Trainer changes = newTrainer("Johnny", "Smithson", 99L);
         changes.getUser().setActive(false);
 

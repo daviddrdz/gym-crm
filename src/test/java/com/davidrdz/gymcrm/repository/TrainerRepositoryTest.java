@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -151,6 +152,31 @@ public class TrainerRepositoryTest {
         saveTrainee("Jane", "Doe");
         flushAndClear();
         assertFalse(repository.existsByFirstNameAndLastName("Jane", "Doe"));
+    }
+
+    @Test
+    void shouldLoadTraineesTogetherWithTrainer() {
+        Trainer john = saveTrainer("John", "Smith");
+        saveTrainee("Jane", "Doe").getTrainers().add(john);
+        saveTrainee("Mike", "Ross").getTrainers().add(john);
+        flushAndClear();
+
+        Trainer found = repository.findByUsernameWithTrainees("John.Smith").orElseThrow();
+        sessionFactory.getCurrentSession().clear();
+
+        assertEquals(Set.of("Jane.Doe", "Mike.Ross"), found.getTrainees().stream()
+                .map(trainee -> trainee.getUser().getUsername())
+                .collect(Collectors.toSet()));
+    }
+
+    @Test
+    void shouldLoadTrainerWithoutTrainees() {
+        saveTrainer("John", "Smith");
+        flushAndClear();
+
+        Trainer found = repository.findByUsernameWithTrainees("John.Smith").orElseThrow();
+
+        assertTrue(found.getTrainees().isEmpty());
     }
 
     private Trainer newTrainer() {

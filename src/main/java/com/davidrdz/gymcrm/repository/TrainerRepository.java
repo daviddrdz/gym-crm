@@ -77,4 +77,18 @@ public class TrainerRepository {
                 .getSingleResult();
         return count > 0;
     }
+
+    public Optional<Trainer> findByUsernameWithTrainees(String username) {
+        return session()
+                .createQuery("""
+                select tr from Trainer tr
+                join fetch tr.user u
+                join fetch tr.specialization
+                left join fetch tr.trainees t
+                left join fetch t.user
+                where u.username = :username
+                """, Trainer.class)
+                .setParameter("username", username)
+                .uniqueResultOptional();
+    }
 }

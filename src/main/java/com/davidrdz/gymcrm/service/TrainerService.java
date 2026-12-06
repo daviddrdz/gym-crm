@@ -76,13 +76,13 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public Trainer findByUsername(String username) {
-        return getTrainer(username);
+        return getTrainerWithTrainees(username);
     }
 
     @Transactional
     public Trainer update(String username, Trainer changes) {
         validateProfile(changes);
-        Trainer trainer = getTrainer(username);
+        Trainer trainer = getTrainerWithTrainees(username);
 
         User user = trainer.getUser();
         user.setFirstName(changes.getUser().getFirstName());
@@ -138,6 +138,16 @@ public class TrainerService {
     private Trainer getTrainer(String username) {
         Validations.requireText(username, "Username");
         return trainerRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + username));
+                .orElseThrow(() -> trainerNotFound(username));
+    }
+
+    private Trainer getTrainerWithTrainees(String username) {
+        Validations.requireText(username, "Username");
+        return trainerRepository.findByUsernameWithTrainees(username)
+                .orElseThrow(() -> trainerNotFound(username));
+    }
+
+    private ResourceNotFoundException trainerNotFound(String username) {
+        return new ResourceNotFoundException("Trainer not found: " + username);
     }
 }
