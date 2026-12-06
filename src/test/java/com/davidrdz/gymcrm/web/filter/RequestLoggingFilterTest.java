@@ -99,6 +99,30 @@ class RequestLoggingFilterTest {
         assertEquals("[{\"id\":1}]", response.getContentAsString());
     }
 
+    @Test
+    void shouldMaskPasswordsInQueryString() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/auth/login");
+        request.setQueryString("username=Jane.Doe&password=secret123");
+
+        filter.doFilter(request, response, respondWith(200, ""));
+
+        String message = singleEvent().getFormattedMessage();
+        assertFalse(message.contains("secret123"));
+        assertTrue(message.contains("password=***"));
+        assertTrue(message.contains("username=Jane.Doe"));
+    }
+
+    @Test
+    void shouldTruncateLongBodies() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/training-types");
+
+        filter.doFilter(request, response, respondWith(200, "x".repeat(2_000)));
+
+        String message = singleEvent().getFormattedMessage();
+        assertTrue(message.contains("...(truncated)"));
+        assertFalse(message.contains("x".repeat(1_001)));
+    }
+
     private ILoggingEvent singleEvent() {
         assertEquals(1, appender.list.size());
         return appender.list.get(0);

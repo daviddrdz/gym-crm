@@ -142,6 +142,15 @@ class TrainerServiceTest {
         verifyNoInteractions(trainerRepository);
     }
 
+    @Test
+    void shouldThrowNotFoundWhenTrainerProfileDoesNotExist() {
+        when(trainerRepository.findByUsernameWithTrainees("Ghost.Trainer")).thenReturn(Optional.empty());
+
+        ResourceNotFoundException e = assertThrows(ResourceNotFoundException.class,
+                () -> service.findByUsername("Ghost.Trainer"));
+        assertEquals("Trainer not found: Ghost.Trainer", e.getMessage());
+    }
+
     // --- update ---
 
     @Test
