@@ -28,10 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -170,7 +167,7 @@ class TraineeControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-// --- update profile ---
+    // --- update profile ---
 
     @Test
     void shouldUpdateOwnProfile() throws Exception {
@@ -205,7 +202,7 @@ class TraineeControllerTest {
         verify(facade, never()).updateTrainee(any(), any());
     }
 
-// --- delete profile ---
+    // --- delete profile ---
 
     @Test
     void shouldDeleteOwnProfile() throws Exception {
@@ -222,6 +219,62 @@ class TraineeControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(facade, never()).deleteTrainee(any());
+    }
+
+    // --- change status ---
+
+    @Test
+    void shouldDeactivateOwnProfile() throws Exception {
+        mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        verify(facade).changeTraineeStatus("Jane.Doe", false);
+    }
+
+    @Test
+    void shouldReturn409WhenStatusIsAlreadySet() throws Exception {
+        doThrow(new ConflictException("User Jane.Doe is already inactive"))
+                .when(facade).changeTraineeStatus("Jane.Doe", false);
+
+        mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("User Jane.Doe is already inactive"));
+    }
+
+    @Test
+    void shouldRejectStatusChangeWithoutIsActive() throws Exception {
+        mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.isActive").exists());
+
+        verify(facade, never()).changeTraineeStatus(any(), anyBoolean());
+    }
+
+    @Test
+    void shouldForbidChangingAnotherTraineesStatus() throws Exception {
+        mockMvc.perform(patch(TRAINEES_URL + "/Bob.Stone/status")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"isActive": false}
+                            """))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).changeTraineeStatus(any(), anyBoolean());
     }
 
     private Trainee profile() {

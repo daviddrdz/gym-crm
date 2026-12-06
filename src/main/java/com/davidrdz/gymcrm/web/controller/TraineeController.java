@@ -4,6 +4,7 @@ import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
+import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
 import com.davidrdz.gymcrm.web.dto.TraineeProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TraineeRegistrationRequest;
 import com.davidrdz.gymcrm.web.dto.TraineeUpdateRequest;
@@ -21,6 +22,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -113,6 +115,31 @@ public class TraineeController {
     public ResponseEntity<Void> deleteProfile(
             @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username) {
         facade.deleteTrainee(username);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/{username}/status")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Activate or deactivate trainee",
+            description = "Sets the activation status of the trainee. Not idempotent: "
+                    + "requesting the status the profile already has returns 409.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Status changed", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid request data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to change another user's status",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "The trainee already has the requested status",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<Void> changeStatus(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username,
+            @Valid @RequestBody StatusUpdateRequest request) {
+        facade.changeTraineeStatus(username, request.isActive());
         return ResponseEntity.ok().build();
     }
 }
