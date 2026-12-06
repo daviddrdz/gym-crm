@@ -28,6 +28,7 @@ import static org.mockito.Mockito.*;
 class TrainerServiceTest {
     private static final String USERNAME = "John.Smith";
     private static final String PASSWORD = "secret12345";
+    private static final Long FITNESS_ID = 1L;
 
     @Mock private TraineeRepository traineeRepository;
     @Mock private TrainerRepository trainerRepository;
@@ -53,9 +54,9 @@ class TrainerServiceTest {
 
     @Test
     void shouldCreateTrainerWithGeneratedCredentials() {
-        Trainer trainer = newTrainer("John", "Smith", "Fitness");
-        TrainingType fitness = type("Fitness");
-        when(trainingTypeRepository.findByName("Fitness")).thenReturn(Optional.of(fitness));
+        Trainer trainer = newTrainer("John", "Smith", FITNESS_ID);
+        TrainingType fitness = type(FITNESS_ID, "Fitness");
+        when(trainingTypeRepository.findById(FITNESS_ID)).thenReturn(Optional.of(fitness));
         when(usernameGenerator.generate("John", "Smith")).thenReturn(USERNAME);
         when(passwordGenerator.generate()).thenReturn("abcde12345");
         when(trainerRepository.save(trainer)).thenReturn(trainer);
@@ -70,16 +71,16 @@ class TrainerServiceTest {
 
     @Test
     void shouldRejectUnknownSpecializationOnCreate() {
-        when(trainingTypeRepository.findByName("Boxing")).thenReturn(Optional.empty());
+        when(trainingTypeRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
-                () -> service.create(newTrainer("John", "Smith", "Boxing")));
+                () -> service.create(newTrainer("John", "Smith", 99L)));
         verifyNoInteractions(trainerRepository);
     }
 
     @Test
     void shouldRejectMissingSpecializationOnCreate() {
-        Trainer trainer = newTrainer("John", "Smith", "Fitness");
+        Trainer trainer = newTrainer("John", "Smith", FITNESS_ID);
         trainer.setSpecialization(null);
 
         assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
@@ -89,13 +90,13 @@ class TrainerServiceTest {
     @Test
     void shouldRejectBlankLastNameOnCreate() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(newTrainer("John", " ", "Fitness")));
+                () -> service.create(newTrainer("John", " ", FITNESS_ID)));
         verifyNoInteractions(trainerRepository);
     }
 
     @Test
     void shouldRejectTrainerWithIdOnCreate() {
-        Trainer trainer = newTrainer("John", "Smith", "Fitness");
+        Trainer trainer = newTrainer("John", "Smith", FITNESS_ID);
         trainer.setId(1L);
 
         assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
@@ -112,8 +113,16 @@ class TrainerServiceTest {
     void shouldRejectTrainerWhenTraineeWithSameNameExists() {
         when(traineeRepository.existsByFirstNameAndLastName("John", "Smith")).thenReturn(true);
         assertThrows(ConflictException.class,
-                () -> service.create(newTrainer("John", "Smith", "Fitness")));
+                () -> service.create(newTrainer("John", "Smith", FITNESS_ID)));
         verifyNoInteractions(trainingTypeRepository, usernameGenerator, passwordGenerator, trainerRepository);
+    }
+
+    @Test
+    void shouldRejectSpecializationWithoutIdOnCreate() {
+        Trainer trainer = newTrainer("John", "Smith", null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
+        verifyNoInteractions(trainingTypeRepository, trainerRepository);
     }
 
     // --- findByUsername ---
@@ -140,7 +149,7 @@ class TrainerServiceTest {
         Trainer trainer = existingTrainer();
         TrainingType original = trainer.getSpecialization();
         when(trainerRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainer));
-        Trainer changes = newTrainer("Johnny", "Smithson", "Yoga");
+        Trainer changes = newTrainer("Johnny", "Smithson", 99L);
         changes.getUser().setActive(false);
 
         Trainer updated = service.update(USERNAME, changes);
@@ -181,7 +190,7 @@ class TrainerServiceTest {
 
     @Test
     void shouldReturnTrainersNotAssignedToTrainee() {
-        Trainer anna = newTrainer("Anna", "Lee", "Yoga");
+        Trainer anna = newTrainer("Anna", "Lee", 99L);
         when(traineeRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(new Trainee()));
         when(trainerRepository.findActiveNotAssignedToTrainee("Jane.Doe")).thenReturn(List.of(anna));
         assertEquals(List.of(anna), service.findUnassignedTrainers("Jane.Doe"));
@@ -197,18 +206,18 @@ class TrainerServiceTest {
 
     // --- helpers ---
 
-    private Trainer newTrainer(String firstName, String lastName, String typeName) {
+    private Trainer newTrainer(String firstName, String lastName, Long specializationId) {
         User user = new User();
         user.setFirstName(firstName);
         user.setLastName(lastName);
         Trainer trainer = new Trainer();
         trainer.setUser(user);
-        trainer.setSpecialization(type(typeName));
+        trainer.setSpecialization(type(specializationId, "Fitness"));
         return trainer;
     }
 
     private Trainer existingTrainer() {
-        Trainer trainer = newTrainer("John", "Smith", "Fitness");
+        Trainer trainer = newTrainer("John", "Smith", FITNESS_ID);
         trainer.setId(1L);
         trainer.getUser().setUsername(USERNAME);
         trainer.getUser().setPassword(PASSWORD);
@@ -216,8 +225,9 @@ class TrainerServiceTest {
         return trainer;
     }
 
-    private TrainingType type(String name) {
+    private TrainingType type(Long id, String name) {
         TrainingType type = new TrainingType();
+        type.setId(id);
         type.setTrainingTypeName(name);
         return type;
     }

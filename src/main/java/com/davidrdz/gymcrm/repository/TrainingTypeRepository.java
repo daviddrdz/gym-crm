@@ -33,4 +33,8 @@ public class TrainingTypeRepository {
                 .createQuery("from TrainingType t order by t.id", TrainingType.class)
                 .getResultList();
     }
+
+    public Optional<TrainingType> findById(Long id) {
+        return Optional.ofNullable(session().find(TrainingType.class, id));
+    }
 }

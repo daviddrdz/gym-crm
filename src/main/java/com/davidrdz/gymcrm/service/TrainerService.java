@@ -114,9 +114,9 @@ public class TrainerService {
     }
 
     private TrainingType resolveSpecialization(TrainingType specialization) {
-        String name = specialization.getTrainingTypeName();
-        return trainingTypeRepository.findByName(name)
-                .orElseThrow(() -> new ResourceNotFoundException("Training type not found: " + name));
+        Long id = specialization.getId();
+        return trainingTypeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Training type not found: " + id));
     }
 
     private void validateProfile(Trainer trainer) {
@@ -129,7 +129,7 @@ public class TrainerService {
     private void validateNew(Trainer trainer) {
         validateProfile(trainer);
         Validations.requireNonNull(trainer.getSpecialization(), "Specialization");
-        Validations.requireText(trainer.getSpecialization().getTrainingTypeName(), "Specialization");
+        Validations.requireNonNull(trainer.getSpecialization().getId(), "Specialization");
         if (trainer.getId() != null) {
             throw new ValidationException("A new trainer must not have an ID");
         }

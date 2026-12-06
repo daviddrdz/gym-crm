@@ -158,7 +158,7 @@ class GymCrmFacadeIntegrationTest {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         TrainingType type = new TrainingType();
-        type.setTrainingTypeName(typeName);
+        type.setId(typeId(typeName));
         Trainer trainer = new Trainer();
         trainer.setUser(user);
         trainer.setSpecialization(type);
@@ -172,5 +172,13 @@ class GymCrmFacadeIntegrationTest {
         Trainee trainee = new Trainee();
         trainee.setUser(user);
         return trainee;
+    }
+
+    private Long typeId(String name) {
+        return facade.findAllTrainingTypes().stream()
+                .filter(type -> type.getTrainingTypeName().equals(name))
+                .findFirst()
+                .orElseThrow()
+                .getId();
     }
 }

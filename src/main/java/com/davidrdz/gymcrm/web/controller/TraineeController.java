@@ -47,10 +47,6 @@ public class TraineeController {
     public ResponseEntity<RegistrationResponse> register(@Valid @RequestBody TraineeRegistrationRequest request) {
         Trainee created = facade.createTrainee(request.toEntity());
         RegistrationResponse body = RegistrationResponse.from(created.getUser());
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{username}")
-                .buildAndExpand(body.username())
-                .toUri();
-        return ResponseEntity.created(location).body(body);
+        return ResponseEntity.created(Locations.ofChild(body.username())).body(body);
     }
 }
