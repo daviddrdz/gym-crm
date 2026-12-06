@@ -65,7 +65,7 @@ class SecuredEndpointsTest {
     }
 
     @RestController
-    static class SampleController {
+    class SampleController {
         @PublicEndpoint
         @PostMapping("/api/v1/trainees")
         public void register() {
