@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -275,6 +276,81 @@ class TraineeControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(facade, never()).changeTraineeStatus(any(), anyBoolean());
+    }
+
+    // --- available trainers ---
+
+    @Test
+    void shouldReturnAvailableTrainers() throws Exception {
+        when(facade.findUnassignedTrainers("Jane.Doe"))
+                .thenReturn(List.of(trainer("Anna.Lee", "Yoga"), trainer("John.Smith", "Fitness")));
+
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/available-trainers").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].username").value("Anna.Lee"))
+                .andExpect(jsonPath("$[0].specialization.name").value("Yoga"));
+    }
+
+// --- update trainers ---
+
+    @Test
+    void shouldReplaceTrainersAndReturnNewList() throws Exception {
+        List<String> usernames = List.of("John.Smith", "Anna.Lee");
+        when(facade.updateTraineeTrainers("Jane.Doe", usernames))
+                .thenReturn(List.of(trainer("John.Smith", "Fitness"), trainer("Anna.Lee", "Yoga")));
+
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"trainerUsernames": ["John.Smith", "Anna.Lee"]}
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].username").value("Anna.Lee"))
+                .andExpect(jsonPath("$[1].username").value("John.Smith"));
+    }
+
+    @Test
+    void shouldRejectMissingTrainerList() throws Exception {
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.trainerUsernames").exists());
+
+        verify(facade, never()).updateTraineeTrainers(any(), any());
+    }
+
+    @Test
+    void shouldRejectBlankTrainerUsername() throws Exception {
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"trainerUsernames": ["John.Smith", " "]}
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['trainerUsernames[1]']").exists());
+
+        verify(facade, never()).updateTraineeTrainers(any(), any());
+    }
+
+    @Test
+    void shouldReturn404WhenSomeTrainerDoesNotExist() throws Exception {
+        when(facade.updateTraineeTrainers("Jane.Doe", List.of("Ghost.Trainer")))
+                .thenThrow(new ResourceNotFoundException("Trainers not found: [Ghost.Trainer]"));
+
+        mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
+                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"trainerUsernames": ["Ghost.Trainer"]}
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Trainers not found: [Ghost.Trainer]"));
     }
 
     private Trainee profile() {

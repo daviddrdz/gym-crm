@@ -156,8 +156,10 @@ class GymCrmFacadeTest {
     @Test
     void shouldDelegateUpdateTraineeTrainers() {
         List<String> trainers = List.of("John.Smith", "Anna.Lee");
-        facade.updateTraineeTrainers(USERNAME, trainers);
-        verify(traineeService).updateTrainers(USERNAME, trainers);
+        List<Trainer> expected = List.of(new Trainer());
+        when(traineeService.updateTrainers(USERNAME, trainers)).thenReturn(expected);
+
+        assertSame(expected, facade.updateTraineeTrainers(USERNAME, trainers));
     }
 
     // --- Trainings ---

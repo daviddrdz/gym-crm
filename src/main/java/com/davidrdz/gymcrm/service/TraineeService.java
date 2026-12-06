@@ -95,7 +95,7 @@ public class TraineeService {
     }
 
     @Transactional
-    public void updateTrainers(String username, Collection<String> trainerUsernames) {
+    public List<Trainer> updateTrainers(String username, Collection<String> trainerUsernames) {
         Validations.requireNonNull(trainerUsernames, "Trainer usernames");
         Trainee trainee = getTrainee(username);
 
@@ -114,6 +114,7 @@ public class TraineeService {
         trainee.getTrainers().clear();
         trainee.getTrainers().addAll(found);
         log.info("Trainers of trainee {} updated ({} assigned)", username, found.size());
+        return found;
     }
 
     @Transactional

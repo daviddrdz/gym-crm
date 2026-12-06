@@ -112,9 +112,9 @@ public class GymCrmFacade {
         traineeService.delete(username);
     }
 
-    public void updateTraineeTrainers(String username, Collection<String> trainerUsernames) {
+    public List<Trainer> updateTraineeTrainers(String username, Collection<String> trainerUsernames) {
         log.debug("Facade: update trainers of trainee {}", username);
-        traineeService.updateTrainers(username, trainerUsernames);
+        return traineeService.updateTrainers(username, trainerUsernames);
     }
 
 

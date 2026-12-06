@@ -195,9 +195,12 @@ class TraineeServiceTest {
         Trainer john = newTrainer("John.Smith");
         when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(john));
+        List<Trainer> assigned = service.updateTrainers(USERNAME, List.of("John.Smith"));
 
         service.updateTrainers(USERNAME, List.of("John.Smith"));
 
+        assertEquals(Set.of(john), trainee.getTrainers());
+        assertEquals(List.of(john), assigned);
         assertEquals(Set.of(john), trainee.getTrainers());
     }
 

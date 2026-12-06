@@ -25,6 +25,7 @@ public record TraineeProfileResponse(
                 .sorted(Comparator.comparing(TrainerSummaryResponse::username))
                 .toList();
         return new TraineeProfileResponse(user.getUsername(), user.getFirstName(), user.getLastName(),
-                trainee.getDateOfBirth(), trainee.getAddress(), user.isActive(), trainers);
+                trainee.getDateOfBirth(), trainee.getAddress(), user.isActive(),
+                TrainerSummaryResponse.listOf(trainee.getTrainers()));
     }
 }

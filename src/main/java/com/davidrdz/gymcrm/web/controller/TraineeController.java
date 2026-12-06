@@ -8,9 +8,12 @@ import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
 import com.davidrdz.gymcrm.web.dto.TraineeProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TraineeRegistrationRequest;
 import com.davidrdz.gymcrm.web.dto.TraineeUpdateRequest;
+import com.davidrdz.gymcrm.web.dto.TrainerSummaryResponse;
+import com.davidrdz.gymcrm.web.dto.TrainersUpdateRequest;
 import com.davidrdz.gymcrm.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/trainees")
@@ -141,5 +145,46 @@ public class TraineeController {
             @Valid @RequestBody StatusUpdateRequest request) {
         facade.changeTraineeStatus(username, request.isActive());
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/{username}/available-trainers")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "List available trainers",
+            description = "Returns the active trainers that are not assigned to the trainee, ordered by username.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Available trainers found",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TrainerSummaryResponse.class)))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to access another user's data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public List<TrainerSummaryResponse> getAvailableTrainers(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username) {
+        return TrainerSummaryResponse.listOf(facade.findUnassignedTrainers(username));
+    }
+
+    @PutMapping("/{username}/trainers")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @Operation(summary = "Replace trainee's trainers",
+            description = "Replaces the whole list of trainers assigned to the trainee and returns the new list.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainers updated",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TrainerSummaryResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Invalid request data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Trying to change another user's trainers",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Trainee or some trainer not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public List<TrainerSummaryResponse> updateTrainers(
+            @Parameter(description = "Trainee username", example = "Jane.Doe") @PathVariable String username,
+            @Valid @RequestBody TrainersUpdateRequest request) {
+        return TrainerSummaryResponse.listOf(facade.updateTraineeTrainers(username, request.trainerUsernames()));
     }
 }
