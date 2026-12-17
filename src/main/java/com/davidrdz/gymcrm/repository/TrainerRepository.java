@@ -90,4 +90,10 @@ public class TrainerRepository {
                 .setParameter("username", username)
                 .uniqueResultOptional();
     }
+
+    public long countActive() {
+        return session().createQuery(
+                        "select count(t) from Trainer t where t.user.active = true", Long.class)
+                .getSingleResult();
+    }
 }
