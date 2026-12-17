@@ -6,6 +6,7 @@ import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +40,7 @@ class TrainingServiceTest {
         service.setTrainingRepository(trainingRepository);
         service.setTraineeService(traineeService);
         service.setTrainerService(trainerService);
+        service.setMeterRegistry(new SimpleMeterRegistry());
     }
 
     // --- create ---
@@ -154,5 +156,23 @@ class TrainingServiceTest {
         TrainingType type = new TrainingType();
         type.setTrainingTypeName(name);
         return type;
+    }
+
+    // --- prometheus ---
+
+    @Test
+    void shouldIncrementTrainingsCreatedCounter() {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        service.setMeterRegistry(registry);
+        Trainee trainee = new Trainee();
+        Trainer trainer = new Trainer();
+        trainer.setSpecialization(type("Fitness"));
+        when(traineeService.findByUsername(TRAINEE)).thenReturn(trainee);
+        when(trainerService.findByUsername(TRAINER)).thenReturn(trainer);
+        when(trainingRepository.save(any(Training.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.create(TRAINEE, TRAINER, "Morning Run", DATE, 60);
+
+        assertEquals(1.0, registry.get("gymcrm.trainings.created").counter().count());
     }
 }

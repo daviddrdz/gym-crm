@@ -5,6 +5,8 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.repository.TrainingRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ public class TrainingService {
     private TrainingRepository trainingRepository;
     private TraineeService traineeService;
     private TrainerService trainerService;
+    private Counter trainingsCreatedCounter;
 
     @Autowired
     public void setTrainingRepository(TrainingRepository trainingRepository) {
@@ -35,6 +38,13 @@ public class TrainingService {
     @Autowired
     public void setTrainerService(TrainerService trainerService) {
         this.trainerService = trainerService;
+    }
+
+    @Autowired
+    public void setMeterRegistry(MeterRegistry meterRegistry) {
+        this.trainingsCreatedCounter = Counter.builder("gymcrm.trainings.created")
+                .description("Number of trainings created")
+                .register(meterRegistry);
     }
 
     @Transactional
@@ -61,6 +71,7 @@ public class TrainingService {
         training.setTrainingDuration(durationMinutes);
 
         Training created = trainingRepository.save(training);
+        trainingsCreatedCounter.increment();
         log.info("Training '{}' created for trainee {} with trainer {}",
                 trainingName, traineeUsername, trainerUsername);
         return created;
