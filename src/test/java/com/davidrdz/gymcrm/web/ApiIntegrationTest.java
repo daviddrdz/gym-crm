@@ -1,40 +1,31 @@
 package com.davidrdz.gymcrm.web;
 
-import com.davidrdz.gymcrm.config.AppConfig;
-import com.davidrdz.gymcrm.web.filter.RequestLoggingFilter;
 import com.davidrdz.gymcrm.web.filter.TransactionIdFilter;
 import com.davidrdz.gymcrm.web.security.BasicAuth;
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringJUnitWebConfig({AppConfig.class, WebConfig.class})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@AutoConfigureMockMvc
 @TestPropertySource(properties = "db.url=jdbc:h2:mem:api")
 @DirtiesContext
 class ApiIntegrationTest {
+    @Autowired private MockMvc mockMvc;
     @Autowired private WebApplicationContext context;
-
-    private MockMvc mockMvc;
-
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(new TransactionIdFilter(), new RequestLoggingFilter())
-                .build();
-    }
 
     @Test
     void shouldRegisterLogInAndReadOwnProfile() throws Exception {

@@ -1,12 +1,15 @@
 package com.davidrdz.gymcrm.repository;
 
-import com.davidrdz.gymcrm.config.AppConfig;
-import com.davidrdz.gymcrm.entity.*;
+import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.entity.TrainingType;
+import com.davidrdz.gymcrm.entity.User;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringJUnitConfig(AppConfig.class)
+@SpringBootTest
 @Transactional
 public class TrainingRepositoryTest {
     @Autowired private SessionFactory sessionFactory;

@@ -1,22 +1,25 @@
 package com.davidrdz.gymcrm.facade;
 
-import com.davidrdz.gymcrm.config.AppConfig;
-import com.davidrdz.gymcrm.entity.*;
+import com.davidrdz.gymcrm.entity.Trainee;
+import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.Training;
+import com.davidrdz.gymcrm.entity.TrainingType;
+import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
+@SpringBootTest
 @TestPropertySource(properties = "db.url=jdbc:h2:mem:facade")
 @DirtiesContext
 class GymCrmFacadeIntegrationTest {

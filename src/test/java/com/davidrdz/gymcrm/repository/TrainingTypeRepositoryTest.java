@@ -1,15 +1,14 @@
 package com.davidrdz.gymcrm.repository;
 
-import com.davidrdz.gymcrm.config.AppConfig;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
+@SpringBootTest
 @Transactional
 class TrainingTypeRepositoryTest {
     @Autowired private TrainingTypeRepository repository;
