@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "db.url=jdbc:h2:mem:api")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:facade")
 @DirtiesContext
 class ApiIntegrationTest {
     @Autowired private MockMvc mockMvc;

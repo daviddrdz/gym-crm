@@ -1,6 +1,8 @@
 package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.entity.User;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
@@ -9,14 +11,11 @@ import java.util.Optional;
 
 @Repository
 public class UserRepository {
-    private final SessionFactory sessionFactory;
-
-    public UserRepository(SessionFactory sessionFactory) {
-        this.sessionFactory = sessionFactory;
-    }
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private Session session() {
-        return sessionFactory.getCurrentSession();
+        return entityManager.unwrap(Session.class);
     }
 
     public boolean existsByUsername(String username) {

@@ -1,6 +1,8 @@
 package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.entity.Trainee;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
@@ -9,14 +11,11 @@ import java.util.Optional;
 
 @Repository
 public class TraineeRepository {
-    private final SessionFactory sessionFactory;
-
-    public TraineeRepository(SessionFactory sessionFactory) {
-        this.sessionFactory = sessionFactory;
-    }
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private Session session() {
-        return sessionFactory.getCurrentSession();
+        return entityManager.unwrap(Session.class);
     }
 
     public Trainee save(Trainee trainee) {

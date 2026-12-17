@@ -20,7 +20,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@TestPropertySource(properties = "db.url=jdbc:h2:mem:facade")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:facade")
 @DirtiesContext
 class GymCrmFacadeIntegrationTest {
     @Autowired

@@ -1,7 +1,7 @@
 package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.entity.User;
-import org.hibernate.SessionFactory;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Transactional
 public class UserRepositoryTest {
     @Autowired private UserRepository repository;
-    @Autowired private SessionFactory sessionFactory;
+    @Autowired private EntityManager entityManager;
 
     @Test
     void shouldReturnTrueWhenUsernameExists() {
@@ -23,7 +23,7 @@ public class UserRepositoryTest {
         user.setUsername("Jane.Doe");
         user.setPassword("secret12345");
         user.setActive(true);
-        sessionFactory.getCurrentSession().persist(user);
+        entityManager.persist(user);
         assertTrue(repository.existsByUsername("Jane.Doe"));
     }
 
@@ -40,9 +40,9 @@ public class UserRepositoryTest {
         user.setUsername("Jane.Doe");
         user.setPassword("secret12345");
         user.setActive(true);
-        sessionFactory.getCurrentSession().persist(user);
-        sessionFactory.getCurrentSession().flush();
-        sessionFactory.getCurrentSession().clear();
+        entityManager.persist(user);
+        entityManager.flush();
+        entityManager.clear();
 
         User found = repository.findByUsername("Jane.Doe").orElseThrow();
 

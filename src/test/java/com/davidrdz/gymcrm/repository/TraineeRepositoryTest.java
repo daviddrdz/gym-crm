@@ -3,7 +3,7 @@ package com.davidrdz.gymcrm.repository;
 import com.davidrdz.gymcrm.entity.Trainee;
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.User;
-import org.hibernate.SessionFactory;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class TraineeRepositoryTest {
-    @Autowired private SessionFactory sessionFactory;
+    @Autowired private EntityManager entityManager;
     @Autowired private TraineeRepository repository;
     @Autowired private UserRepository userRepository;
     @Autowired private TrainerRepository trainerRepository;
@@ -87,7 +87,7 @@ class TraineeRepositoryTest {
         flushAndClear();
 
         Trainee found = repository.findByUsernameWithTrainers("Jane.Doe").orElseThrow();
-        sessionFactory.getCurrentSession().clear();
+        entityManager.clear();
 
         assertEquals(2, found.getTrainers().size());
         assertTrue(found.getTrainers().stream()
@@ -131,7 +131,7 @@ class TraineeRepositoryTest {
     }
 
     private void flushAndClear() {
-        sessionFactory.getCurrentSession().flush();
-        sessionFactory.getCurrentSession().clear();
+        entityManager.flush();
+        entityManager.clear();
     }
 }

@@ -1,6 +1,8 @@
 package com.davidrdz.gymcrm.repository;
 
 import com.davidrdz.gymcrm.entity.Training;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.query.Query;
@@ -13,7 +15,8 @@ import java.util.Map;
 
 @Repository
 public class TrainingRepository {
-    private final SessionFactory sessionFactory;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private static final String FETCH_TRAINING = """
             select t from Training t
@@ -22,12 +25,8 @@ public class TrainingRepository {
             join fetch t.trainingType tt
             """;
 
-    public TrainingRepository(SessionFactory sessionFactory) {
-        this.sessionFactory = sessionFactory;
-    }
-
     private Session session() {
-        return sessionFactory.getCurrentSession();
+        return entityManager.unwrap(Session.class);
     }
 
     public Training save(Training training) {

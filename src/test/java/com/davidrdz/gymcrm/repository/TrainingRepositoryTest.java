@@ -5,7 +5,7 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.entity.User;
-import org.hibernate.SessionFactory;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest
 @Transactional
 public class TrainingRepositoryTest {
-    @Autowired private SessionFactory sessionFactory;
+    @Autowired private EntityManager entityManager;
     @Autowired private TrainingRepository repository;
     @Autowired private TraineeRepository traineeRepository;
     @Autowired private TrainerRepository trainerRepository;
@@ -175,7 +175,7 @@ public class TrainingRepositoryTest {
     }
 
     private void flushAndClear() {
-        sessionFactory.getCurrentSession().flush();
-        sessionFactory.getCurrentSession().clear();
+        entityManager.flush();
+        entityManager.clear();
     }
 }
