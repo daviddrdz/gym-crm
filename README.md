@@ -1,6 +1,6 @@
 # Gym CRM
 
-Gym CRM module built with **Spring Framework 7** and **Hibernate ORM 7**, using **PostgreSQL** as the database.
+Gym CRM module built with **Spring Boot 4** and **Hibernate ORM 7**, using **PostgreSQL** as the database.
 It manages trainee and trainer profiles, their trainings and the trainee-trainer assignments.
 
 ## Requirements
@@ -31,14 +31,14 @@ Useful commands:
 | Start it again | `docker start gymcrm-db` |
 | Delete it (and its data) | `docker rm -f gymcrm-db` |
 
-Hibernate creates or updates the tables automatically on startup, and the training types are seeded on the first run.
+The schema is created by **Flyway** from `src/main/resources/db/migration` when the application starts, and the training types are seeded on the first run.
 
 ## 2. Run the application
 
 From the IDE, run `com.davidrdz.gymcrm.GymCrmApplication`. Or with Maven:
 
 ```bash
-mvn compile exec:java "-Dexec.mainClass=com.davidrdz.gymcrm.GymCrmApplication"
+mvn spring-boot:run
 ```
 
 The API listens on `http://localhost:8080`.
@@ -47,11 +47,12 @@ The API listens on `http://localhost:8080`.
 
 | Setting | Where | Default |
 |---|---|---|
+| Active profile | environment variable `SPRING_PROFILES_ACTIVE` | `local` |
 | HTTP port | environment variable `SERVER_PORT` | `8080` |
-| Database URL and user | `src/main/resources/application.properties` (`db.url`, `db.username`) | `jdbc:postgresql://localhost:5432/gymcrm`, `gymcrm` |
-| Database password | environment variable `DB_PASSWORD` | `gymcrm` |
+| Database (local profile) | `application-local.properties` (`spring.datasource.*`) | `jdbc:postgresql://localhost:5432/gymcrm`, user `gymcrm` |
+| Database password (local profile) | environment variable `DB_PASSWORD` | `gymcrm` |
+| Database (dev, stg, prod) | environment variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | none, required |
 | Training types seeded on startup | `training.types` in `application.properties` | `Fitness,Yoga,Zumba,Stretching,Resistance` |
-
 
 ## Endpoints
 
@@ -83,20 +84,16 @@ Dates use the ISO format `yyyy-MM-dd`, both in JSON bodies and in query paramete
 
 The application uses Spring Profiles to separate configuration by environment. The default active profile is `local`.
 
-| Profile | Use | `ddl-auto` | Database configuration |
-|---|---|---|---|
-| `local` | Local development (Docker) | `update` | Fixed in `application-local.properties` |
-| `dev` | Shared development environment | `update` | Environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) |
-| `stg` | Staging | `validate` | Environment variables |
-| `prod` | Production | `validate` | Environment variables |
+| Profile | Use | `ddl-auto` | Log level | Database configuration |
+|---|---|---|---|---|
+| `local` | Local development (Docker) | `validate` | `DEBUG` (+ SQL) | Fixed in `application-local.properties` |
+| `dev` | Shared development environment | `validate` | `DEBUG` | Environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) |
+| `stg` | Staging | `validate` | `INFO` | Environment variables |
+| `prod` | Production | `validate` | `INFO` (root `WARN`) | Environment variables |
+
+The schema is managed by Flyway in every profile; Hibernate only validates it.
 
 To activate a profile other than the default:
-
-```bash
-SPRING_PROFILES_ACTIVE=dev java -jar target/gym-crm-1.0-SNAPSHOT.jar
-```
-
-Or with Maven:
 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
@@ -111,14 +108,14 @@ The application exposes monitoring endpoints under `/actuator`.
 | `GET /actuator/health` | Overall application status and the status of its components |
 | `GET /actuator/info` | Build metadata |
 | `GET /actuator/metrics` | List of available metrics |
-| `GET /actuator/prometheus` | Metrics in Prometheus format|
+| `GET /actuator/prometheus` | Metrics in Prometheus format |
 
 ### Custom health indicators
 
 | Component | `DOWN` when... |
 |---|---|
 | `trainingTypeCatalog` | No `TrainingType` has been seeded |
-| `activeTrainers` | No trainer is active in the system |
+| `activeTrainers` | No trainer is active in the system (also on a fresh database, until the first trainer is registered) |
 
 ### Business metrics
 
@@ -126,3 +123,17 @@ The application exposes monitoring endpoints under `/actuator`.
 |---|---|---|
 | `gymcrm.trainings.created` | Counter | Trainings created since the application started |
 | `gymcrm.trainers.active` | Gauge | Currently active trainers |
+
+To see them:
+
+```bash
+curl localhost:8080/actuator/prometheus | grep gymcrm
+```
+
+## Tests and coverage
+
+```bash
+mvn clean verify
+```
+
+Runs the unit and integration tests (H2 in memory, Flyway disabled) and checks that line coverage is at least 80 %. The report is generated in `target/site/jacoco/index.html`.
