@@ -79,4 +79,50 @@ Base path: `/api/v1`
 
 Dates use the ISO format `yyyy-MM-dd`, both in JSON bodies and in query parameters. Training durations are in minutes.
 
+## Environment profiles
 
+The application uses Spring Profiles to separate configuration by environment. The default active profile is `local`.
+
+| Profile | Use | `ddl-auto` | Database configuration |
+|---|---|---|---|
+| `local` | Local development (Docker) | `update` | Fixed in `application-local.properties` |
+| `dev` | Shared development environment | `update` | Environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) |
+| `stg` | Staging | `validate` | Environment variables |
+| `prod` | Production | `validate` | Environment variables |
+
+To activate a profile other than the default:
+
+```bash
+SPRING_PROFILES_ACTIVE=dev java -jar target/gym-crm-1.0-SNAPSHOT.jar
+```
+
+Or with Maven:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+## Monitoring (Actuator)
+
+The application exposes monitoring endpoints under `/actuator`.
+
+| Endpoint | What it shows |
+|---|---|
+| `GET /actuator/health` | Overall application status and the status of its components |
+| `GET /actuator/info` | Build metadata |
+| `GET /actuator/metrics` | List of available metrics |
+| `GET /actuator/prometheus` | Metrics in Prometheus format|
+
+### Custom health indicators
+
+| Component | `DOWN` when... |
+|---|---|
+| `trainingTypeCatalog` | No `TrainingType` has been seeded |
+| `activeTrainers` | No trainer is active in the system |
+
+### Business metrics
+
+| Metric | Type | What it measures |
+|---|---|---|
+| `gymcrm.trainings.created` | Counter | Trainings created since the application started |
+| `gymcrm.trainers.active` | Gauge | Currently active trainers |
