@@ -195,13 +195,11 @@ class TraineeServiceTest {
         Trainer john = newTrainer("John.Smith");
         when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(john));
-        List<Trainer> assigned = service.updateTrainers(USERNAME, List.of("John.Smith"));
 
-        service.updateTrainers(USERNAME, List.of("John.Smith"));
+        List<Trainer> assigned = service.updateTrainers(USERNAME, List.of("John.Smith"));
 
         assertEquals(Set.of(john), trainee.getTrainers());
         assertEquals(List.of(john), assigned);
-        assertEquals(Set.of(john), trainee.getTrainers());
     }
 
     @Test
@@ -218,6 +216,19 @@ class TraineeServiceTest {
 
         assertTrue(e.getMessage().contains("Ghost.Trainer"));
         assertEquals(Set.of(old), trainee.getTrainers());
+    }
+
+    @Test
+    void shouldKeepSameTrainersWhenSameListIsSentTwice() {
+        Trainee trainee = existingTrainee();
+        Trainer john = newTrainer("John.Smith");
+        when(traineeRepository.findByUsername(USERNAME)).thenReturn(Optional.of(trainee));
+        when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(john));
+
+        service.updateTrainers(USERNAME, List.of("John.Smith"));
+        service.updateTrainers(USERNAME, List.of("John.Smith"));
+
+        assertEquals(Set.of(john), trainee.getTrainers());
     }
 
     // --- helpers ---
