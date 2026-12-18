@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -91,6 +92,7 @@ public class TrainerRepository {
                 .uniqueResultOptional();
     }
 
+    @Transactional(readOnly = true)
     public long countActive() {
         return session().createQuery(
                         "select count(t) from Trainer t where t.user.active = true", Long.class)
