@@ -5,7 +5,6 @@ import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
 import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
-import com.davidrdz.gymcrm.web.dto.TraineeTrainingResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerRegistrationRequest;
 import com.davidrdz.gymcrm.web.dto.TrainerTrainingResponse;
@@ -33,9 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -139,7 +136,7 @@ public class TrainerController {
             description = "Returns the trainings given by the trainer ordered by date. All filters are optional and combinable.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Trainings found",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TraineeTrainingResponse.class)))),
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TrainerTrainingResponse.class)))),
             @ApiResponse(responseCode = "400", description = "Malformed date or 'periodFrom' after 'periodTo'",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
