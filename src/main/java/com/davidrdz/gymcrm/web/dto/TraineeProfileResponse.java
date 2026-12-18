@@ -5,7 +5,6 @@ import com.davidrdz.gymcrm.entity.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 
 @Schema(description = "Trainee profile with the assigned trainers")
@@ -20,10 +19,6 @@ public record TraineeProfileResponse(
 
     public static TraineeProfileResponse from(Trainee trainee) {
         User user = trainee.getUser();
-        List<TrainerSummaryResponse> trainers = trainee.getTrainers().stream()
-                .map(TrainerSummaryResponse::from)
-                .sorted(Comparator.comparing(TrainerSummaryResponse::username))
-                .toList();
         return new TraineeProfileResponse(user.getUsername(), user.getFirstName(), user.getLastName(),
                 trainee.getDateOfBirth(), trainee.getAddress(), user.isActive(),
                 TrainerSummaryResponse.listOf(trainee.getTrainers()));
