@@ -6,6 +6,7 @@ import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.service.AuthenticationService;
+import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -78,9 +79,10 @@ class GymCrmFacadeTest {
     @Test
     void shouldDelegateCreateTrainer() {
         Trainer trainer = new Trainer();
-        when(trainerService.create(trainer)).thenReturn(trainer);
+        Registered<Trainer> expected = new Registered<>(trainer, "abcde12345");
+        when(trainerService.create(trainer)).thenReturn(expected);
 
-        assertSame(trainer, facade.createTrainer(trainer));
+        assertSame(expected, facade.createTrainer(trainer));
         verify(trainerService).create(trainer);
     }
 
@@ -120,9 +122,10 @@ class GymCrmFacadeTest {
     @Test
     void shouldDelegateCreateTrainee() {
         Trainee trainee = new Trainee();
-        when(traineeService.create(trainee)).thenReturn(trainee);
+        Registered<Trainee> expected = new Registered<>(trainee, "abcde12345");
+        when(traineeService.create(trainee)).thenReturn(expected);
 
-        assertSame(trainee, facade.createTrainee(trainee));
+        assertSame(expected, facade.createTrainee(trainee));
         verify(traineeService).create(trainee);
     }
 

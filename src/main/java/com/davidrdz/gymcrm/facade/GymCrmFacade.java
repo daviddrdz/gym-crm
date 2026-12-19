@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.entity.Training;
 import com.davidrdz.gymcrm.entity.TrainingType;
 import com.davidrdz.gymcrm.service.AuthenticationService;
+import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.service.TraineeService;
 import com.davidrdz.gymcrm.service.TrainerService;
 import com.davidrdz.gymcrm.service.TrainingService;
@@ -60,7 +61,7 @@ public class GymCrmFacade {
 
     // --- Trainers ---
 
-    public Trainer createTrainer(Trainer trainer) {
+    public Registered<Trainer> createTrainer(Trainer trainer) {
         log.debug("Facade: create trainer");
         return trainerService.create(trainer);
     }
@@ -87,7 +88,7 @@ public class GymCrmFacade {
 
     // --- Trainees ---
 
-    public Trainee createTrainee(Trainee trainee) {
+    public Registered<Trainee> createTrainee(Trainee trainee) {
         log.debug("Facade: create trainee");
         return traineeService.create(trainee);
     }
@@ -116,7 +117,6 @@ public class GymCrmFacade {
         log.debug("Facade: update trainers of trainee {}", username);
         return traineeService.updateTrainers(username, trainerUsernames);
     }
-
 
     // --- Trainings ---
 

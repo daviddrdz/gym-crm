@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +36,7 @@ class TrainerServiceTest {
     @Mock private TrainingTypeRepository trainingTypeRepository;
     @Mock private UsernameGenerator usernameGenerator;
     @Mock private PasswordGenerator passwordGenerator;
+    @Mock private PasswordEncoder passwordEncoder;
     @Mock private UserStatusService userStatusService;
 
     private TrainerService service;
@@ -47,6 +49,7 @@ class TrainerServiceTest {
         service.setTrainingTypeRepository(trainingTypeRepository);
         service.setUsernameGenerator(usernameGenerator);
         service.setPasswordGenerator(passwordGenerator);
+        service.setPasswordEncoder(passwordEncoder);
         service.setUserStatusService(userStatusService);
     }
 
@@ -59,12 +62,15 @@ class TrainerServiceTest {
         when(trainingTypeRepository.findById(FITNESS_ID)).thenReturn(Optional.of(fitness));
         when(usernameGenerator.generate("John", "Smith")).thenReturn(USERNAME);
         when(passwordGenerator.generate()).thenReturn("abcde12345");
+        when(passwordEncoder.encode("abcde12345")).thenReturn("hashed");
         when(trainerRepository.save(trainer)).thenReturn(trainer);
 
-        Trainer created = service.create(trainer);
+        Registered<Trainer> registered = service.create(trainer);
 
+        Trainer created = registered.profile();
         assertEquals(USERNAME, created.getUser().getUsername());
-        assertEquals("abcde12345", created.getUser().getPassword());
+        assertEquals("hashed", created.getUser().getPassword());
+        assertEquals("abcde12345", registered.rawPassword());
         assertTrue(created.getUser().isActive());
         assertSame(fitness, created.getSpecialization());
     }

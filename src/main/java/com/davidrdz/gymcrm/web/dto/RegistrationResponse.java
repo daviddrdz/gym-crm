@@ -8,7 +8,12 @@ public record RegistrationResponse(
         @Schema(example = "Jane.Doe") String username,
         @Schema(example = "aB3xY9kLmQ") String password) {
 
-    public static RegistrationResponse from(User user) {
-        return new RegistrationResponse(user.getUsername(), user.getPassword());
+    public static RegistrationResponse from(User user, String rawPassword) {
+        return new RegistrationResponse(user.getUsername(), rawPassword);
+    }
+
+    @Override
+    public String toString() {
+        return "RegistrationResponse[username=" + username + ", password=***]";
     }
 }

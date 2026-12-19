@@ -12,6 +12,7 @@ import com.davidrdz.gymcrm.repository.TrainingTypeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ public class TrainerService {
     private TrainingTypeRepository trainingTypeRepository;
     private UsernameGenerator usernameGenerator;
     private PasswordGenerator passwordGenerator;
+    private PasswordEncoder passwordEncoder;
     private UserStatusService userStatusService;
 
     @Autowired
@@ -54,24 +56,30 @@ public class TrainerService {
     }
 
     @Autowired
+    public void setPasswordEncoder(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Autowired
     public void setUserStatusService(UserStatusService userStatusService) {
         this.userStatusService = userStatusService;
     }
 
     @Transactional
-    public Trainer create(Trainer trainer) {
+    public Registered<Trainer> create(Trainer trainer) {
         validateNew(trainer);
         ensureNotRegisteredAsTrainee(trainer.getUser());
         trainer.setSpecialization(resolveSpecialization(trainer.getSpecialization()));
 
         User user = trainer.getUser();
+        String rawPassword = passwordGenerator.generate();
         user.setUsername(usernameGenerator.generate(user.getFirstName(), user.getLastName()));
-        user.setPassword(passwordGenerator.generate());
+        user.setPassword(passwordEncoder.encode(rawPassword));
         user.setActive(true);
 
         Trainer created = trainerRepository.save(trainer);
         log.info("Trainer profile created for {}", user.getUsername());
-        return created;
+        return new Registered<>(created, rawPassword);
     }
 
     @Transactional(readOnly = true)

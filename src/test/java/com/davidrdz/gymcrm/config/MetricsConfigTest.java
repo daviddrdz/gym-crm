@@ -32,7 +32,7 @@ class MetricsConfigTest {
 
     @Test
     void shouldNotCountDeactivatedTrainer() {
-        Trainer created = facade.createTrainer(newTrainer("Gauge", "Two"));
+        Trainer created = facade.createTrainer(newTrainer("Gauge", "Two")).profile();
         double before = activeTrainers();
 
         facade.changeTrainerStatus(created.getUser().getUsername(), false);

@@ -6,6 +6,7 @@ import com.davidrdz.gymcrm.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,10 +15,16 @@ public class AuthenticationService {
     private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
 
     private UserRepository userRepository;
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     public void setUserRepository(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    @Autowired
+    public void setPasswordEncoder(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -25,7 +32,7 @@ public class AuthenticationService {
         Validations.requireText(username, "Username");
         Validations.requireText(password, "Password");
         return userRepository.findByUsername(username)
-                .filter(user -> user.getPassword().equals(password))
+                .filter(user -> passwordEncoder.matches(password, user.getPassword()))
                 .orElseThrow(() -> invalidCredentials(username));
     }
 
@@ -33,7 +40,7 @@ public class AuthenticationService {
     public void changePassword(String username, String oldPassword, String newPassword) {
         Validations.requireText(newPassword, "New password");
         User user = authenticate(username, oldPassword);
-        user.setPassword(newPassword);
+        user.setPassword(passwordEncoder.encode(newPassword));
         log.info("Password changed for user {}", username);
     }
 

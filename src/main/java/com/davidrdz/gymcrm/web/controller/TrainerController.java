@@ -2,6 +2,7 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainer;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.RegistrationResponse;
 import com.davidrdz.gymcrm.web.dto.StatusUpdateRequest;
@@ -61,8 +62,9 @@ public class TrainerController {
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<RegistrationResponse> register(@Valid @RequestBody TrainerRegistrationRequest request) {
-        Trainer created = facade.createTrainer(request.toEntity());
-        RegistrationResponse body = RegistrationResponse.from(created.getUser());
+        Registered<Trainer> registered = facade.createTrainer(request.toEntity());
+        RegistrationResponse body = RegistrationResponse.from(
+                registered.profile().getUser(), registered.rawPassword());
         return ResponseEntity.created(Locations.ofChild(body.username())).body(body);
     }
 

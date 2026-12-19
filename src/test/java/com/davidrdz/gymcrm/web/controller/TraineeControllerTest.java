@@ -9,6 +9,7 @@ import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
 import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
 import com.davidrdz.gymcrm.web.security.BasicAuth;
@@ -414,7 +415,7 @@ class TraineeControllerTest {
     }
 
     private Trainee profile() {
-        Trainee trainee = registered("Jane.Doe", "secret123");
+        Trainee trainee = traineeWithUsername("Jane.Doe");
         trainee.getUser().setFirstName("Jane");
         trainee.getUser().setLastName("Doe");
         trainee.getUser().setActive(true);
@@ -436,10 +437,14 @@ class TraineeControllerTest {
         return trainer;
     }
 
-    private Trainee registered(String username, String password) {
+    private Registered<Trainee> registered(String username, String password) {
+        return new Registered<>(traineeWithUsername(username), password);
+    }
+
+
+    private Trainee traineeWithUsername(String username) {
         User user = new User();
         user.setUsername(username);
-        user.setPassword(password);
         Trainee trainee = new Trainee();
         trainee.setUser(user);
         return trainee;

@@ -8,6 +8,7 @@ import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.service.Registered;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,20 +29,29 @@ class GymCrmFacadeIntegrationTest {
 
     @Test
     void shouldGenerateUniqueUsernamesForSameName() {
-        Trainee first = facade.createTrainee(newTrainee("Jane", "Doe"));
-        Trainee second = facade.createTrainee(newTrainee("Jane", "Doe"));
+        Registered<Trainee> first = facade.createTrainee(newTrainee("Jane", "Doe"));
+        Registered<Trainee> second = facade.createTrainee(newTrainee("Jane", "Doe"));
 
-        assertEquals("Jane.Doe", first.getUser().getUsername());
-        assertEquals("Jane.Doe1", second.getUser().getUsername());
-        assertEquals(10, first.getUser().getPassword().length());
-        assertTrue(first.getUser().isActive());
+        assertEquals("Jane.Doe", first.profile().getUser().getUsername());
+        assertEquals("Jane.Doe1", second.profile().getUser().getUsername());
+        assertEquals(10, first.rawPassword().length());
+        assertTrue(first.profile().getUser().isActive());
+    }
+
+    @Test
+    void shouldStorePasswordAsBCryptHash() {
+        Registered<Trainee> registered = facade.createTrainee(newTrainee("Hash", "Check"));
+
+        String stored = registered.profile().getUser().getPassword();
+        assertNotEquals(registered.rawPassword(), stored);
+        assertTrue(stored.startsWith("$2"));
     }
 
     @Test
     void shouldRunTraineeProfileLifecycle() {
-        Trainee created = facade.createTrainee(newTrainee("Mike", "Ross"));
-        String username = created.getUser().getUsername();
-        String password = created.getUser().getPassword();
+        Registered<Trainee> created = facade.createTrainee(newTrainee("Mike", "Ross"));
+        String username = created.profile().getUser().getUsername();
+        String password = created.rawPassword();
 
         assertDoesNotThrow(() -> facade.login(username, password));
         assertThrows(InvalidCredentialsException.class, () -> facade.login(username, "wrong"));
@@ -73,12 +83,12 @@ class GymCrmFacadeIntegrationTest {
 
     @Test
     void shouldRunTrainerProfileLifecycle() {
-        Trainer created = facade.createTrainer(newTrainer("Paul", "Walker", "Fitness"));
-        String username = created.getUser().getUsername();
-        String password = created.getUser().getPassword();
+        Registered<Trainer> created = facade.createTrainer(newTrainer("Paul", "Walker", "Fitness"));
+        String username = created.profile().getUser().getUsername();
+        String password = created.rawPassword();
 
         assertEquals("Paul.Walker", username);
-        assertEquals("Fitness", created.getSpecialization().getTrainingTypeName());
+        assertEquals("Fitness", created.profile().getSpecialization().getTrainingTypeName());
         assertDoesNotThrow(() -> facade.login(username, password));
 
         facade.changePassword(username, password, "newPass123");
@@ -95,15 +105,15 @@ class GymCrmFacadeIntegrationTest {
 
     @Test
     void shouldListOnlyTrainersNotAssignedToTrainee() {
-        Trainee trainee = facade.createTrainee(newTrainee("Rachel", "Zane"));
-        String traineeUsername = trainee.getUser().getUsername();
+        String traineeUsername = facade.createTrainee(newTrainee("Rachel", "Zane"))
+                .profile().getUser().getUsername();
         String assigned = facade.createTrainer(newTrainer("Harvey", "Specter", "Fitness"))
-                .getUser().getUsername();
+                .profile().getUser().getUsername();
         String free = facade.createTrainer(newTrainer("Louis", "Litt", "Yoga"))
-                .getUser().getUsername();
+                .profile().getUser().getUsername();
 
-        Trainer inactiveTrainer = facade.createTrainer(newTrainer("Jessica", "Pearson", "Zumba"));
-        String inactive = inactiveTrainer.getUser().getUsername();
+        String inactive = facade.createTrainer(newTrainer("Jessica", "Pearson", "Zumba"))
+                .profile().getUser().getUsername();
         facade.changeTrainerStatus(inactive, false);
 
         facade.updateTraineeTrainers(traineeUsername, List.of(assigned));
@@ -124,14 +134,12 @@ class GymCrmFacadeIntegrationTest {
 
     @Test
     void shouldAddAndQueryTrainingsAndCascadeOnTraineeDelete() {
-        Trainee trainee = facade.createTrainee(newTrainee("Donna", "Paulsen"));
-        String traineeUsername = trainee.getUser().getUsername();
-
-        Trainer fitnessTrainer = facade.createTrainer(newTrainer("Katrina", "Bennett", "Fitness"));
-        String fitnessUsername = fitnessTrainer.getUser().getUsername();
-
-        Trainer yogaTrainer = facade.createTrainer(newTrainer("Alex", "Williams", "Yoga"));
-        String yogaUsername = yogaTrainer.getUser().getUsername();
+        String traineeUsername = facade.createTrainee(newTrainee("Donna", "Paulsen"))
+                .profile().getUser().getUsername();
+        String fitnessUsername = facade.createTrainer(newTrainer("Katrina", "Bennett", "Fitness"))
+                .profile().getUser().getUsername();
+        String yogaUsername = facade.createTrainer(newTrainer("Alex", "Williams", "Yoga"))
+                .profile().getUser().getUsername();
 
         facade.createTraining(traineeUsername, fitnessUsername,
                 "Morning Run", LocalDate.of(2026, 1, 10), 60);

@@ -11,6 +11,8 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -20,6 +22,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
+    private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
+
     @Mock private UserRepository userRepository;
 
     private AuthenticationService service;
@@ -28,6 +32,7 @@ class AuthenticationServiceTest {
     void setUp() {
         service = new AuthenticationService();
         service.setUserRepository(userRepository);
+        service.setPasswordEncoder(encoder);
     }
 
     // --- any user ---
@@ -73,20 +78,25 @@ class AuthenticationServiceTest {
     }
 
     @Test
-    void shouldChangePasswordWhenOldPasswordMatches() {
+    void shouldStoreHashedNewPasswordWhenOldPasswordMatches() {
         User user = newUser("Jane.Doe", "secret12345");
         when(userRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(user));
+
         service.changePassword("Jane.Doe", "secret12345", "newPass123");
-        assertEquals("newPass123", user.getPassword());
+
+        assertNotEquals("newPass123", user.getPassword());
+        assertTrue(encoder.matches("newPass123", user.getPassword()));
     }
 
     @Test
     void shouldNotChangePasswordWhenOldPasswordIsWrong() {
         User user = newUser("Jane.Doe", "secret12345");
         when(userRepository.findByUsername("Jane.Doe")).thenReturn(Optional.of(user));
+
         assertThrows(InvalidCredentialsException.class,
                 () -> service.changePassword("Jane.Doe", "wrong", "newPass123"));
-        assertEquals("secret12345", user.getPassword());
+
+        assertTrue(encoder.matches("secret12345", user.getPassword()));
     }
 
     @ParameterizedTest
@@ -100,10 +110,10 @@ class AuthenticationServiceTest {
 
     // --- helpers ---
 
-    private User newUser(String username, String password) {
+    private User newUser(String username, String rawPassword) {
         User user = new User();
         user.setUsername(username);
-        user.setPassword(password);
+        user.setPassword(encoder.encode(rawPassword));
         return user;
     }
 }
