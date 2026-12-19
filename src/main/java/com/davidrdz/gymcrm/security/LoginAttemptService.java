@@ -29,7 +29,7 @@ public class LoginAttemptService {
         Instant now = clock.instant();
         if (current != null && isBlocked(current, now)) {
             long retryAfter = secondsUntilUnblocked(current, now);
-            log.warn("Login rejected for blocked user {} ({} s left)", username, retryAfter);
+            log.debug("Login rejected for blocked user {} ({} s left)", username, retryAfter);
             throw new TooManyLoginAttemptsException(retryAfter);
         }
     }
