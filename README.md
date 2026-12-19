@@ -35,9 +35,6 @@ The schema is created by **Flyway** from `src/main/resources/db/migration` when 
 
 > The credentials above and the default JWT secret of the `local` profile are for local development only.
 
-> Databases created before the Security task store plain-text passwords, which no longer work.
-> Recreate the database (`docker rm -f gymcrm-db` and the `docker run` above) and register the users again.
-
 ## 2. Run the application
 
 From the IDE, run `com.davidrdz.gymcrm.GymCrmApplication`. Or with Maven:
