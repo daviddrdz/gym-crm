@@ -52,8 +52,8 @@ public class TraineeController {
 
     @PostMapping
     @Operation(summary = "Register a new trainee",
-            description = "Creates a trainee profile and returns the generated username and password. "
-                    + "Does not require authentication.")
+            description = "Creates a trainee profile and returns the generated username and password plus a JWT "
+                    + "to send as Bearer token. The password is shown only once. Does not require authentication.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Trainee registered"),
             @ApiResponse(responseCode = "400", description = "Invalid request data",

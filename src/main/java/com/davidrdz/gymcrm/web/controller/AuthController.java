@@ -4,8 +4,8 @@ import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.dto.LoginRequest;
 import com.davidrdz.gymcrm.web.dto.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,6 +35,9 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Invalid request data",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "401", description = "Wrong username or password",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "429",
+                    description = "Too many failed attempts: the user is blocked for 5 minutes. See the Retry-After header",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {

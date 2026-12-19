@@ -34,7 +34,8 @@ public class UserController {
     @PutMapping("/{username}/password")
     @Operation(summary = "Change password",
             description = "Replaces the password of the authenticated user after verifying the old one. "
-                    + "Subsequent requests must use the new password.")
+                    + "Tokens already issued stay valid until they expire or the user logs out. "
+                    + "Wrong old passwords count towards the login block.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Password changed", content = @Content),
             @ApiResponse(responseCode = "400", description = "Invalid request data",
@@ -42,6 +43,8 @@ public class UserController {
             @ApiResponse(responseCode = "401", description = "Missing or invalid credentials, or wrong old password",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "403", description = "Trying to change another user's password",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "429", description = "Too many failed attempts: the user is blocked for 5 minutes",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<Void> changePassword(
