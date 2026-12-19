@@ -4,6 +4,7 @@ import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ForbiddenException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.TooManyLoginAttemptsException;
 import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.security.ProblemDetailErrorHandler;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,6 +56,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, ProblemDetailErrorHandler.BEARER_CHALLENGE)
                 .body(problem(HttpStatus.UNAUTHORIZED, ex.getMessage(), request));
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<ProblemDetail> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex,
+                                                                    HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request));
     }
 
     @ExceptionHandler(ForbiddenException.class)

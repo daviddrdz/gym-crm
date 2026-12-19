@@ -4,6 +4,7 @@ import com.davidrdz.gymcrm.exception.ConflictException;
 import com.davidrdz.gymcrm.exception.ForbiddenException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
+import com.davidrdz.gymcrm.exception.TooManyLoginAttemptsException;
 import com.davidrdz.gymcrm.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,6 +106,17 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/fail"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("You can only access your own resources"));
+    }
+
+    @Test
+    void shouldMapTooManyLoginAttemptsTo429WithRetryAfter() throws Exception {
+        controller.toThrow = new TooManyLoginAttemptsException(120);
+
+        mockMvc.perform(get("/fail"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "120"))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Too many failed login attempts. Try again in 120 seconds"));
     }
 
     @RestController

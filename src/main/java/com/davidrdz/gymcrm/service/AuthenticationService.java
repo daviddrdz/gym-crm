@@ -4,6 +4,7 @@ import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.UserRepository;
 import com.davidrdz.gymcrm.security.JwtService;
+import com.davidrdz.gymcrm.security.LoginAttemptService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ public class AuthenticationService {
     private PasswordEncoder passwordEncoder;
     private AuthenticationManager authenticationManager;
     private JwtService jwtService;
+    private LoginAttemptService loginAttemptService;
 
     @Autowired
     public void setUserRepository(UserRepository userRepository) {
@@ -41,6 +43,11 @@ public class AuthenticationService {
     @Autowired
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
+    }
+
+    @Autowired
+    public void setLoginAttemptService(LoginAttemptService loginAttemptService) {
+        this.loginAttemptService = loginAttemptService;
     }
 
     public String login(String username, String password) {
@@ -66,12 +73,15 @@ public class AuthenticationService {
     private void verifyCredentials(String username, String password) {
         Validations.requireText(username, "Username");
         Validations.requireText(password, "Password");
+        loginAttemptService.checkNotBlocked(username);
         try {
             authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(username, password));
         } catch (BadCredentialsException e) {
+            loginAttemptService.recordFailure(username);
             throw invalidCredentials(username);
         }
+        loginAttemptService.recordSuccess(username);
     }
 
     private InvalidCredentialsException invalidCredentials(String username) {

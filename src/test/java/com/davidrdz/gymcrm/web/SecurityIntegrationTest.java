@@ -122,6 +122,25 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("Invalid username or password"));
     }
 
+    @Test
+    void shouldBlockLoginAfterThreeFailuresEvenWithTheRightPassword() throws Exception {
+        Account account = registerTrainee("Brute", "Force");
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginBody(account.username(), "wrong")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(account.username(), account.password())))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
     // --- authorization ---
 
     @Test

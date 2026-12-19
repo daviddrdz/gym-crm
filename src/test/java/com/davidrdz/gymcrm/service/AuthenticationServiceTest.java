@@ -2,8 +2,10 @@ package com.davidrdz.gymcrm.service;
 
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
+import com.davidrdz.gymcrm.exception.TooManyLoginAttemptsException;
 import com.davidrdz.gymcrm.repository.UserRepository;
 import com.davidrdz.gymcrm.security.JwtService;
+import com.davidrdz.gymcrm.security.LoginAttemptService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +34,7 @@ class AuthenticationServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private JwtService jwtService;
+    @Mock private LoginAttemptService loginAttemptService;
 
     private AuthenticationService service;
 
@@ -42,6 +45,7 @@ class AuthenticationServiceTest {
         service.setPasswordEncoder(encoder);
         service.setAuthenticationManager(authenticationManager);
         service.setJwtService(jwtService);
+        service.setLoginAttemptService(loginAttemptService);
     }
 
     // --- login ---
@@ -72,7 +76,7 @@ class AuthenticationServiceTest {
     @ValueSource(strings = {"   "})
     void shouldRejectBlankUsername(String username) {
         assertThrows(IllegalArgumentException.class, () -> service.login(username, "secret12345"));
-        verifyNoInteractions(authenticationManager, jwtService);
+        verifyNoInteractions(authenticationManager, jwtService, loginAttemptService);
     }
 
     @ParameterizedTest
@@ -80,7 +84,40 @@ class AuthenticationServiceTest {
     @ValueSource(strings = {"   "})
     void shouldRejectBlankPassword(String password) {
         assertThrows(IllegalArgumentException.class, () -> service.login("Jane.Doe", password));
+        verifyNoInteractions(authenticationManager, jwtService, loginAttemptService);
+    }
+
+    // --- brute force protection ---
+
+    @Test
+    void shouldRecordFailureWhenCredentialsAreWrong() {
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        assertThrows(InvalidCredentialsException.class, () -> service.login("Jane.Doe", "wrong"));
+
+        verify(loginAttemptService).recordFailure("Jane.Doe");
+        verify(loginAttemptService, never()).recordSuccess(any());
+    }
+
+    @Test
+    void shouldClearFailuresAfterSuccessfulLogin() {
+        service.login("Jane.Doe", "secret12345");
+
+        verify(loginAttemptService).recordSuccess("Jane.Doe");
+        verify(loginAttemptService, never()).recordFailure(any());
+    }
+
+    @Test
+    void shouldNotCheckCredentialsWhileUserIsBlocked() {
+        doThrow(new TooManyLoginAttemptsException(300))
+                .when(loginAttemptService).checkNotBlocked("Jane.Doe");
+
+        assertThrows(TooManyLoginAttemptsException.class,
+                () -> service.login("Jane.Doe", "secret12345"));
+
         verifyNoInteractions(authenticationManager, jwtService);
+        verify(loginAttemptService, never()).recordFailure(any());
     }
 
     // --- issueToken ---
@@ -90,7 +127,7 @@ class AuthenticationServiceTest {
         when(jwtService.generateToken("Jane.Doe")).thenReturn("jwt-token");
 
         assertEquals("jwt-token", service.issueToken("Jane.Doe"));
-        verifyNoInteractions(authenticationManager);
+        verifyNoInteractions(authenticationManager, loginAttemptService);
     }
 
     // --- changePassword ---
@@ -113,7 +150,9 @@ class AuthenticationServiceTest {
 
         assertThrows(InvalidCredentialsException.class,
                 () -> service.changePassword("Jane.Doe", "wrong", "newPass123"));
+
         verifyNoInteractions(userRepository);
+        verify(loginAttemptService).recordFailure("Jane.Doe");
     }
 
     @ParameterizedTest
@@ -122,7 +161,7 @@ class AuthenticationServiceTest {
     void shouldRejectBlankNewPassword(String newPassword) {
         assertThrows(IllegalArgumentException.class,
                 () -> service.changePassword("Jane.Doe", "secret12345", newPassword));
-        verifyNoInteractions(authenticationManager, userRepository);
+        verifyNoInteractions(authenticationManager, userRepository, loginAttemptService);
     }
 
     // --- helpers ---
