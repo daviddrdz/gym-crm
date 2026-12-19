@@ -134,6 +134,28 @@ class RequestLoggingFilterTest {
         assertTrue(message.contains("\"token\":\"***\""));
     }
 
+    @Test
+    void shouldMaskPasswordsContainingEscapedQuotes() throws Exception {
+        MockHttpServletRequest request = jsonRequest("PUT", "/api/v1/users/Jane.Doe/password",
+                "{\"oldPassword\":\"old\",\"newPassword\":\"ab\\\"cd-leak\"}");
+
+        filter.doFilter(request, response, readBodyAndRespond(200));
+
+        String message = singleEvent().getFormattedMessage();
+        assertFalse(message.contains("cd-leak"));
+        assertTrue(message.contains("\"newPassword\":\"***\""));
+    }
+
+    @Test
+    void shouldMaskPasswordsInBodiesThatWereTruncated() throws Exception {
+        MockHttpServletRequest request = jsonRequest("PUT", "/api/v1/users/Jane.Doe/password",
+                "{\"newPassword\":\"" + "p".repeat(2_000) + "\"}");
+
+        filter.doFilter(request, response, readBodyAndRespond(200));
+
+        assertFalse(singleEvent().getFormattedMessage().contains("pppp"));
+    }
+
     private ILoggingEvent singleEvent() {
         assertEquals(1, appender.list.size());
         return appender.list.get(0);
