@@ -24,7 +24,8 @@ class JwtServiceTest {
     @BeforeEach
     void setUp() {
         JwtConfig config = new JwtConfig();
-        decoder = config.jwtDecoder(PROPERTIES);
+        decoder = config.jwtDecoder(PROPERTIES,
+                new RevokedTokenValidator(new TokenRevocationService(Clock.systemUTC())));
         decoder.setJwtValidator(jwt -> OAuth2TokenValidatorResult.success());
         service = new JwtService(config.jwtEncoder(PROPERTIES), PROPERTIES, Clock.fixed(NOW, ZoneOffset.UTC));
     }
