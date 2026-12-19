@@ -21,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/training-types")
 @Tag(name = "Training types", description = "Read-only catalog of training types")
-@SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+@SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
 public class TrainingTypeController {
     private final GymCrmFacade facade;
 

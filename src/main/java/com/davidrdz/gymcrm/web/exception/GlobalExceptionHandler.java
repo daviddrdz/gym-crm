@@ -5,6 +5,7 @@ import com.davidrdz.gymcrm.exception.ForbiddenException;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.exception.ValidationException;
+import com.davidrdz.gymcrm.security.ProblemDetailErrorHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,7 +53,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException ex,
                                                                   HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .header(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"gym-crm\"")
+                .header(HttpHeaders.WWW_AUTHENTICATE, ProblemDetailErrorHandler.BEARER_CHALLENGE)
                 .body(problem(HttpStatus.UNAUTHORIZED, ex.getMessage(), request));
     }
 

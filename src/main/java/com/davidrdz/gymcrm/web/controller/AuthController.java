@@ -1,35 +1,43 @@
 package com.davidrdz.gymcrm.web.controller;
 
-import com.davidrdz.gymcrm.web.OpenApiDefinition;
+import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.web.dto.LoginRequest;
+import com.davidrdz.gymcrm.web.dto.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "Credential verification")
-@SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+@Tag(name = "Authentication", description = "Login and token issuing")
 public class AuthController {
+    private final GymCrmFacade facade;
 
-    @GetMapping("/login")
+    public AuthController(GymCrmFacade facade) {
+        this.facade = facade;
+    }
+
+    @PostMapping("/login")
     @Operation(summary = "Log in",
-            description = "Verifies the username and password sent in the Authorization header (HTTP Basic). "
-                    + "Returns 200 with an empty body when the credentials are valid.")
+            description = "Verifies the username and password and returns a JWT. Send it in the "
+                    + "Authorization header as 'Bearer <token>'. Does not require authentication.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Valid credentials", content = @Content),
-            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+            @ApiResponse(responseCode = "200", description = "Valid credentials"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Wrong username or password",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<Void> login() {
-        return ResponseEntity.ok().build();
+    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return new TokenResponse(facade.login(request.username(), request.password()));
     }
 }

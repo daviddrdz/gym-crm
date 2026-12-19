@@ -10,12 +10,13 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
         version = "v1",
         description = "REST API for managing trainees, trainers and trainings"))
 @SecurityScheme(
-        name = OpenApiDefinition.BASIC_AUTH,
+        name = OpenApiDefinition.BEARER_AUTH,
         type = SecuritySchemeType.HTTP,
-        scheme = "basic",
-        description = "Username and password of a registered trainee or trainer")
+        scheme = "bearer",
+        bearerFormat = "JWT",
+        description = "JWT returned by the registration and login endpoints")
 public final class OpenApiDefinition {
-    public static final String BASIC_AUTH = "basicAuth";
+    public static final String BEARER_AUTH = "bearerAuth";
 
     private OpenApiDefinition() {
     }

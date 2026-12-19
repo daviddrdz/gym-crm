@@ -20,7 +20,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     private static final int MAX_BODY_LENGTH = 1_000;
     private static final String MASK = "***";
     private static final Pattern SENSITIVE_JSON_FIELD = Pattern.compile(
-            "(\"(?:password|oldPassword|newPassword)\"\\s*:\\s*)\"[^\"]*\"",
+            "(\"(?:password|oldPassword|newPassword|token)\"\\s*:\\s*)\"[^\"]*\"",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern SENSITIVE_QUERY_PARAM = Pattern.compile(
             "((?:password|oldPassword|newPassword)=)[^&]*",

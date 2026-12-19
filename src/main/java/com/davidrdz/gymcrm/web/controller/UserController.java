@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/users")
 @Tag(name = "Users", description = "Operations common to trainees and trainers")
-@SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+@SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
 public class UserController {
     private final GymCrmFacade facade;
 

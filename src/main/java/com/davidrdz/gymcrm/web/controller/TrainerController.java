@@ -1,6 +1,7 @@
 package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.entity.Trainer;
+import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
@@ -10,7 +11,6 @@ import com.davidrdz.gymcrm.web.dto.TrainerProfileResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerRegistrationRequest;
 import com.davidrdz.gymcrm.web.dto.TrainerTrainingResponse;
 import com.davidrdz.gymcrm.web.dto.TrainerUpdateRequest;
-import com.davidrdz.gymcrm.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -47,7 +47,6 @@ public class TrainerController {
         this.facade = facade;
     }
 
-    @PublicEndpoint
     @PostMapping
     @Operation(summary = "Register a new trainer",
             description = "Creates a trainer profile and returns the generated username and password. "
@@ -63,13 +62,14 @@ public class TrainerController {
     })
     public ResponseEntity<RegistrationResponse> register(@Valid @RequestBody TrainerRegistrationRequest request) {
         Registered<Trainer> registered = facade.createTrainer(request.toEntity());
+        User user = registered.profile().getUser();
         RegistrationResponse body = RegistrationResponse.from(
-                registered.profile().getUser(), registered.rawPassword());
+                user, registered.rawPassword(), facade.issueToken(user.getUsername()));
         return ResponseEntity.created(Locations.ofChild(body.username())).body(body);
     }
 
     @GetMapping("/{username}")
-    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
     @Operation(summary = "Get trainer profile")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Profile found"),
@@ -86,7 +86,7 @@ public class TrainerController {
     }
 
     @PutMapping("/{username}")
-    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
     @Operation(summary = "Update trainer profile",
             description = "Replaces the editable profile data. The username and the specialization cannot be changed.")
     @ApiResponses({
@@ -107,7 +107,7 @@ public class TrainerController {
     }
 
     @PatchMapping("/{username}/status")
-    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
     @Operation(summary = "Activate or deactivate trainer",
             description = "Sets the activation status of the trainer. Not idempotent: "
                     + "requesting the status the profile already has returns 409. "
@@ -133,7 +133,7 @@ public class TrainerController {
     }
 
     @GetMapping("/{username}/trainings")
-    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+    @SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
     @Operation(summary = "List trainer trainings",
             description = "Returns the trainings given by the trainer ordered by date. All filters are optional and combinable.")
     @ApiResponses({

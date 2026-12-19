@@ -4,7 +4,6 @@ import com.davidrdz.gymcrm.exception.ForbiddenException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.OpenApiDefinition;
 import com.davidrdz.gymcrm.web.dto.AddTrainingRequest;
-import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,15 +16,16 @@ import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+
 @RestController
 @RequestMapping("/api/v1/trainings")
 @Tag(name = "Trainings", description = "Training registration")
-@SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH)
+@SecurityRequirement(name = OpenApiDefinition.BEARER_AUTH)
 public class TrainingController {
     private final GymCrmFacade facade;
 
@@ -42,7 +42,7 @@ public class TrainingController {
             @ApiResponse(responseCode = "200", description = "Training added", content = @Content),
             @ApiResponse(responseCode = "400", description = "Invalid request data",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "403", description = "The authenticated user is not part of the training",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
@@ -50,10 +50,9 @@ public class TrainingController {
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<Void> addTraining(
-            @Parameter(hidden = true)
-            @RequestAttribute(AuthenticationInterceptor.AUTHENTICATED_USERNAME) String authenticatedUsername,
+            @Parameter(hidden = true) Principal principal,
             @Valid @RequestBody AddTrainingRequest request) {
-        if (!request.involves(authenticatedUsername)) {
+        if (!request.involves(principal.getName())) {
             throw new ForbiddenException("You can only add trainings in which you take part");
         }
         facade.createTraining(request.traineeUsername(), request.trainerUsername(), request.trainingName(),

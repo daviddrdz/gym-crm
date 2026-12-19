@@ -3,9 +3,13 @@ package com.davidrdz.gymcrm.service;
 import com.davidrdz.gymcrm.entity.User;
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.repository.UserRepository;
+import com.davidrdz.gymcrm.security.JwtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +20,8 @@ public class AuthenticationService {
 
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
+    private AuthenticationManager authenticationManager;
+    private JwtService jwtService;
 
     @Autowired
     public void setUserRepository(UserRepository userRepository) {
@@ -27,21 +33,45 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional(readOnly = true)
-    public User authenticate(String username, String password) {
-        Validations.requireText(username, "Username");
-        Validations.requireText(password, "Password");
-        return userRepository.findByUsername(username)
-                .filter(user -> passwordEncoder.matches(password, user.getPassword()))
-                .orElseThrow(() -> invalidCredentials(username));
+    @Autowired
+    public void setAuthenticationManager(AuthenticationManager authenticationManager) {
+        this.authenticationManager = authenticationManager;
+    }
+
+    @Autowired
+    public void setJwtService(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
+    public String login(String username, String password) {
+        verifyCredentials(username, password);
+        log.info("User {} logged in", username);
+        return jwtService.generateToken(username);
+    }
+
+    public String issueToken(String username) {
+        return jwtService.generateToken(username);
     }
 
     @Transactional
     public void changePassword(String username, String oldPassword, String newPassword) {
         Validations.requireText(newPassword, "New password");
-        User user = authenticate(username, oldPassword);
+        verifyCredentials(username, oldPassword);
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> invalidCredentials(username));
         user.setPassword(passwordEncoder.encode(newPassword));
         log.info("Password changed for user {}", username);
+    }
+
+    private void verifyCredentials(String username, String password) {
+        Validations.requireText(username, "Username");
+        Validations.requireText(password, "Password");
+        try {
+            authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(username, password));
+        } catch (BadCredentialsException e) {
+            throw invalidCredentials(username);
+        }
     }
 
     private InvalidCredentialsException invalidCredentials(String username) {

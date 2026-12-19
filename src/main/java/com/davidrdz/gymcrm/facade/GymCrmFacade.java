@@ -47,9 +47,14 @@ public class GymCrmFacade {
         authenticationService.changePassword(username, oldPassword, newPassword);
     }
 
-    public void login(String username, String password) {
+    public String login(String username, String password) {
         log.debug("Facade: login of user {}", username);
-        authenticationService.authenticate(username, password);
+        return authenticationService.login(username, password);
+    }
+
+    public String issueToken(String username) {
+        log.debug("Facade: issue token for user {}", username);
+        return authenticationService.issueToken(username);
     }
 
     // --- Training types ---
