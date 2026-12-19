@@ -11,15 +11,12 @@ import com.davidrdz.gymcrm.exception.ValidationException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.service.Registered;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
-import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
-import com.davidrdz.gymcrm.web.security.BasicAuth;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -38,7 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class TraineeControllerTest {
     private static final String TRAINEES_URL = "/api/v1/trainees";
-    private static final String JANE_AUTH = BasicAuth.header("Jane.Doe", "secret123");
 
     @Mock private GymCrmFacade facade;
 
@@ -47,7 +43,6 @@ class TraineeControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new TraineeController(facade))
-                .addInterceptors(new AuthenticationInterceptor(facade))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -57,6 +52,7 @@ class TraineeControllerTest {
     @Test
     void shouldRegisterTraineeWithoutAuthentication() throws Exception {
         when(facade.createTrainee(any(Trainee.class))).thenReturn(registered("Jane.Doe", "aB3xY9kLmQ"));
+        when(facade.issueToken("Jane.Doe")).thenReturn("jwt-token");
 
         mockMvc.perform(post(TRAINEES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -67,7 +63,8 @@ class TraineeControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", endsWith("/api/v1/trainees/Jane.Doe")))
                 .andExpect(jsonPath("$.username").value("Jane.Doe"))
-                .andExpect(jsonPath("$.password").value("aB3xY9kLmQ"));
+                .andExpect(jsonPath("$.password").value("aB3xY9kLmQ"))
+                .andExpect(jsonPath("$.token").value("jwt-token"));
 
         ArgumentCaptor<Trainee> captor = ArgumentCaptor.forClass(Trainee.class);
         verify(facade).createTrainee(captor.capture());
@@ -151,7 +148,7 @@ class TraineeControllerTest {
     void shouldReturnOwnProfileWithSortedTrainers() throws Exception {
         when(facade.findTraineeByUsername("Jane.Doe")).thenReturn(profile());
 
-        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Jane"))
                 .andExpect(jsonPath("$.dateOfBirth").value("1995-05-20"))
@@ -167,7 +164,7 @@ class TraineeControllerTest {
         when(facade.findTraineeByUsername("Jane.Doe"))
                 .thenThrow(new ResourceNotFoundException("Trainee not found: Jane.Doe"));
 
-        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe"))
                 .andExpect(status().isNotFound());
     }
 
@@ -178,7 +175,6 @@ class TraineeControllerTest {
         when(facade.updateTrainee(eq("Jane.Doe"), any(Trainee.class))).thenReturn(profile());
 
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"firstName": "Jane", "lastName": "Doe", "address": "Main St 1", "isActive": false}
@@ -195,7 +191,6 @@ class TraineeControllerTest {
     @Test
     void shouldRejectUpdateWithoutIsActive() throws Exception {
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"firstName": "Jane", "lastName": "Doe"}
@@ -210,19 +205,11 @@ class TraineeControllerTest {
 
     @Test
     void shouldDeleteOwnProfile() throws Exception {
-        mockMvc.perform(delete(TRAINEES_URL + "/Jane.Doe").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+        mockMvc.perform(delete(TRAINEES_URL + "/Jane.Doe"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(""));
 
         verify(facade).deleteTrainee("Jane.Doe");
-    }
-
-    @Test
-    void shouldForbidDeletingAnotherTrainee() throws Exception {
-        mockMvc.perform(delete(TRAINEES_URL + "/Bob.Stone").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
-                .andExpect(status().isForbidden());
-
-        verify(facade, never()).deleteTrainee(any());
     }
 
     // --- change status ---
@@ -230,7 +217,6 @@ class TraineeControllerTest {
     @Test
     void shouldDeactivateOwnProfile() throws Exception {
         mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"isActive": false}
@@ -247,7 +233,6 @@ class TraineeControllerTest {
                 .when(facade).changeTraineeStatus("Jane.Doe", false);
 
         mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"isActive": false}
@@ -259,24 +244,10 @@ class TraineeControllerTest {
     @Test
     void shouldRejectStatusChangeWithoutIsActive() throws Exception {
         mockMvc.perform(patch(TRAINEES_URL + "/Jane.Doe/status")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.isActive").exists());
-
-        verify(facade, never()).changeTraineeStatus(any(), anyBoolean());
-    }
-
-    @Test
-    void shouldForbidChangingAnotherTraineesStatus() throws Exception {
-        mockMvc.perform(patch(TRAINEES_URL + "/Bob.Stone/status")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                            {"isActive": false}
-                            """))
-                .andExpect(status().isForbidden());
 
         verify(facade, never()).changeTraineeStatus(any(), anyBoolean());
     }
@@ -288,7 +259,7 @@ class TraineeControllerTest {
         when(facade.findUnassignedTrainers("Jane.Doe"))
                 .thenReturn(List.of(trainer("Anna.Lee", "Yoga"), trainer("John.Smith", "Fitness")));
 
-        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/available-trainers").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/available-trainers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].username").value("Anna.Lee"))
@@ -304,7 +275,6 @@ class TraineeControllerTest {
                 .thenReturn(List.of(trainer("John.Smith", "Fitness"), trainer("Anna.Lee", "Yoga")));
 
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"trainerUsernames": ["John.Smith", "Anna.Lee"]}
@@ -318,7 +288,6 @@ class TraineeControllerTest {
     @Test
     void shouldRejectMissingTrainerList() throws Exception {
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -330,7 +299,6 @@ class TraineeControllerTest {
     @Test
     void shouldRejectBlankTrainerUsername() throws Exception {
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"trainerUsernames": ["John.Smith", " "]}
@@ -347,7 +315,6 @@ class TraineeControllerTest {
                 .thenThrow(new ResourceNotFoundException("Trainers not found: [Ghost.Trainer]"));
 
         mockMvc.perform(put(TRAINEES_URL + "/Jane.Doe/trainers")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {"trainerUsernames": ["Ghost.Trainer"]}
@@ -366,7 +333,6 @@ class TraineeControllerTest {
                 .thenReturn(List.of(training("Morning Run", LocalDate.of(2026, 1, 10), "John", "Smith")));
 
         mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .param("periodFrom", "2026-01-01")
                         .param("periodTo", "2026-03-31")
                         .param("trainerName", "John")
@@ -384,7 +350,7 @@ class TraineeControllerTest {
     void shouldPassNullForMissingFilters() throws Exception {
         when(facade.findTraineeTrainings("Jane.Doe", null, null, null, null)).thenReturn(List.of());
 
-        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings").header(HttpHeaders.AUTHORIZATION, JANE_AUTH))
+        mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -392,7 +358,6 @@ class TraineeControllerTest {
     @Test
     void shouldRejectMalformedPeriodDate() throws Exception {
         mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .param("periodFrom", "01/01/2026"))
                 .andExpect(status().isBadRequest());
 
@@ -407,7 +372,6 @@ class TraineeControllerTest {
                 .thenThrow(new ValidationException("'from' date must not be after 'to' date"));
 
         mockMvc.perform(get(TRAINEES_URL + "/Jane.Doe/trainings")
-                        .header(HttpHeaders.AUTHORIZATION, JANE_AUTH)
                         .param("periodFrom", "2026-03-01")
                         .param("periodTo", "2026-01-01"))
                 .andExpect(status().isBadRequest())

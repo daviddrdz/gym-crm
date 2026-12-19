@@ -2,22 +2,20 @@ package com.davidrdz.gymcrm.web.controller;
 
 import com.davidrdz.gymcrm.exception.InvalidCredentialsException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
+import com.davidrdz.gymcrm.security.ProblemDetailErrorHandler;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
-import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,41 +28,49 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController())
-                .addInterceptors(new AuthenticationInterceptor(facade))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(facade))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
     @Test
-    void shouldReturn200WithEmptyBodyForValidCredentials() throws Exception {
-        mockMvc.perform(get(LOGIN_URL).header(HttpHeaders.AUTHORIZATION, basic("Jane.Doe:secret123")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(""));
+    void shouldReturnTokenForValidCredentials() throws Exception {
+        when(facade.login("Jane.Doe", "secret123")).thenReturn("jwt-token");
 
-        verify(facade).login("Jane.Doe", "secret123");
+        mockMvc.perform(post(LOGIN_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "Jane.Doe", "password": "secret123"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-token"));
     }
 
     @Test
-    void shouldReturn401ForWrongPassword() throws Exception {
-        doThrow(new InvalidCredentialsException("Invalid username or password"))
-                .when(facade).login("Jane.Doe", "wrong");
+    void shouldReturn401WithChallengeForWrongPassword() throws Exception {
+        when(facade.login("Jane.Doe", "wrong"))
+                .thenThrow(new InvalidCredentialsException("Invalid username or password"));
 
-        mockMvc.perform(get(LOGIN_URL).header(HttpHeaders.AUTHORIZATION, basic("Jane.Doe:wrong")))
+        mockMvc.perform(post(LOGIN_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "Jane.Doe", "password": "wrong"}
+                                """))
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE,
+                        ProblemDetailErrorHandler.BEARER_CHALLENGE))
                 .andExpect(jsonPath("$.detail").value("Invalid username or password"));
     }
 
     @Test
-    void shouldReturn401WithoutCredentials() throws Exception {
-        mockMvc.perform(get(LOGIN_URL))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().exists(HttpHeaders.WWW_AUTHENTICATE));
+    void shouldRejectMissingCredentials() throws Exception {
+        mockMvc.perform(post(LOGIN_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.username").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
 
         verifyNoInteractions(facade);
-    }
-
-    private static String basic(String credentials) {
-        return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
     }
 }

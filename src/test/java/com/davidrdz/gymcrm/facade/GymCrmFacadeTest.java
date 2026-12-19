@@ -53,15 +53,25 @@ class GymCrmFacadeTest {
 
     @Test
     void shouldDelegateLogin() {
-        facade.login(USERNAME, PASSWORD);
-        verify(authenticationService).authenticate(USERNAME, PASSWORD);
+        when(authenticationService.login(USERNAME, PASSWORD)).thenReturn("jwt-token");
+
+        assertEquals("jwt-token", facade.login(USERNAME, PASSWORD));
     }
 
     @Test
     void shouldPropagateLoginFailure() {
-        when(authenticationService.authenticate(USERNAME, "wrong"))
+        when(authenticationService.login(USERNAME, "wrong"))
                 .thenThrow(new InvalidCredentialsException("Invalid username or password"));
         assertThrows(InvalidCredentialsException.class, () -> facade.login(USERNAME, "wrong"));
+    }
+
+    // --- Issue Token ---
+
+    @Test
+    void shouldDelegateIssueToken() {
+        when(authenticationService.issueToken(USERNAME)).thenReturn("jwt-token");
+
+        assertEquals("jwt-token", facade.issueToken(USERNAME));
     }
 
     // --- Training types ---

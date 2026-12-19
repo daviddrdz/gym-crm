@@ -123,6 +123,17 @@ class RequestLoggingFilterTest {
         assertFalse(message.contains("x".repeat(1_001)));
     }
 
+    @Test
+    void shouldMaskTokenInResponseBody() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+
+        filter.doFilter(request, response, respondWith(200, "{\"token\":\"eyJhbGciOiJIUzI1NiJ9.payload.signature\"}"));
+
+        String message = singleEvent().getFormattedMessage();
+        assertFalse(message.contains("eyJhbGciOiJIUzI1NiJ9"));
+        assertTrue(message.contains("\"token\":\"***\""));
+    }
+
     private ILoggingEvent singleEvent() {
         assertEquals(1, appender.list.size());
         return appender.list.get(0);

@@ -3,18 +3,16 @@ package com.davidrdz.gymcrm.web.controller;
 import com.davidrdz.gymcrm.exception.ResourceNotFoundException;
 import com.davidrdz.gymcrm.facade.GymCrmFacade;
 import com.davidrdz.gymcrm.web.exception.GlobalExceptionHandler;
-import com.davidrdz.gymcrm.web.security.AuthenticationInterceptor;
-import com.davidrdz.gymcrm.web.security.BasicAuth;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.security.Principal;
 import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -26,6 +24,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TrainingControllerTest {
     private static final String TRAININGS_URL = "/api/v1/trainings";
     private static final LocalDate DATE = LocalDate.of(2026, 1, 10);
+    private static final Principal JANE = () -> "Jane.Doe";
+    private static final Principal JOHN = () -> "John.Smith";
+    private static final Principal BOB = () -> "Bob.Stone";
     private static final String VALID_BODY = """
             {"traineeUsername": "Jane.Doe", "trainerUsername": "John.Smith",
              "trainingName": "Morning Run", "trainingDate": "2026-01-10", "trainingDuration": 60}
@@ -38,7 +39,6 @@ class TrainingControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new TrainingController(facade))
-                .addInterceptors(new AuthenticationInterceptor(facade))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -46,7 +46,7 @@ class TrainingControllerTest {
     @Test
     void shouldLetTraineeAddTraining() throws Exception {
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("Jane.Doe", "secret123"))
+                        .principal(JANE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isOk())
@@ -58,7 +58,7 @@ class TrainingControllerTest {
     @Test
     void shouldLetTrainerAddTraining() throws Exception {
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("John.Smith", "secret123"))
+                        .principal(JOHN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isOk());
@@ -69,7 +69,7 @@ class TrainingControllerTest {
     @Test
     void shouldForbidAddingTrainingForOthers() throws Exception {
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("Bob.Stone", "secret123"))
+                        .principal(BOB)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isForbidden());
@@ -78,19 +78,9 @@ class TrainingControllerTest {
     }
 
     @Test
-    void shouldRequireAuthentication() throws Exception {
-        mockMvc.perform(post(TRAININGS_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(facade);
-    }
-
-    @Test
     void shouldReportEveryMissingField() throws Exception {
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("Jane.Doe", "secret123"))
+                        .principal(JANE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -106,7 +96,7 @@ class TrainingControllerTest {
     @Test
     void shouldRejectNonPositiveDuration() throws Exception {
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("Jane.Doe", "secret123"))
+                        .principal(JANE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY.replace("\"trainingDuration\": 60", "\"trainingDuration\": 0")))
                 .andExpect(status().isBadRequest())
@@ -119,7 +109,7 @@ class TrainingControllerTest {
                 .thenThrow(new ResourceNotFoundException("Trainer not found: John.Smith"));
 
         mockMvc.perform(post(TRAININGS_URL)
-                        .header(HttpHeaders.AUTHORIZATION, BasicAuth.header("Jane.Doe", "secret123"))
+                        .principal(JANE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isNotFound())
