@@ -176,6 +176,52 @@ class SecurityIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- logout ---
+
+    @Test
+    void shouldRejectTokenAfterLogout() throws Exception {
+        Account account = registerTrainee("Logout", "Ok");
+        String auth = bearer(account.token());
+
+        mockMvc.perform(get(PROFILE_URL + account.username()).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PROFILE_URL + account.username()).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void shouldKeepOtherTokensOfTheUserValidAfterLogout() throws Exception {
+        Account account = registerTrainee("Logout", "Other");
+        String loginBody = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(account.username(), account.password())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String secondToken = JsonPath.read(loginBody, "$.token");
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(account.token())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PROFILE_URL + account.username())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(secondToken)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldAnswerOkWhenLoggingOutWithoutValidToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
+                .andExpect(status().isOk());
+    }
+
     // --- helpers ---
 
     private record Account(String username, String password, String token) {
